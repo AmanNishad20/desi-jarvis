@@ -18,11 +18,16 @@ process.on('uncaughtException', (e) => console.error('Uncaught exception:', e));
 process.on('unhandledRejection', (e) => console.error('Unhandled rejection:', e));
 
 if (!GEMINI_API_KEY) {
-  console.error('GEMINI_API_KEY not set. Copy .env.example to .env and add your key.');
-  process.exit(1);
+  console.warn('GEMINI_API_KEY not set in .env — clients must provide an API key in Settings.');
 }
 
-const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
+function getAi(apiKey) {
+  const key = (apiKey || GEMINI_API_KEY || '').trim();
+  if (!key) {
+    throw Object.assign(new Error('No Gemini API key provided. Open Settings and paste your Gemini API key.'), { status: 401 });
+  }
+  return new GoogleGenAI({ apiKey: key });
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------------------------------------------------------- errors
@@ -33,9 +38,9 @@ function friendlyError(e) {
   let message = 'Something went wrong talking to Gemini.';
   let hint = 'Check the server terminal for details, then try again.';
 
-  if (/api key|api_key|unauthenticated|\b401\b|\b403\b|permission_denied|permission denied/.test(s)) {
-    kind = 'auth'; message = 'Gemini rejected the API key.';
-    hint = 'Check GEMINI_API_KEY in your .env file, make sure the key is active, then restart the server.';
+  if (/no gemini api key|api key|api_key|unauthenticated|\b401\b|\b403\b|permission_denied|permission denied/.test(s)) {
+    kind = 'auth'; message = 'Gemini API key is missing or rejected.';
+    hint = 'Open Settings, paste a valid Gemini API key, and reconnect.';
   } else if (/\b429\b|quota|resource_exhausted|rate limit|too many requests/.test(s)) {
     kind = 'quota'; message = 'Gemini quota or rate limit reached.';
     hint = 'Wait a minute and try again, or check your usage limits in Google AI Studio.';
@@ -96,7 +101,7 @@ function cleanMermaid(code = '') {
 }
 
 // ---------------------------------------------------------------- diagram fallback (plain text model)
-async function generateDiagram({ topic, context, previousCode, error }) {
+async function generateDiagram({ topic, context, previousCode, error, apiKey, diagramModel }) {
   let prompt = '';
   if (previousCode) {
     prompt = `Fix this Mermaid diagram.\nTitle/topic: ${topic || '(none)'}\nError:\n${(error || '').slice(0, 800)}\nBroken code:\n${previousCode.slice(0, 4000)}`;
@@ -105,8 +110,9 @@ async function generateDiagram({ topic, context, previousCode, error }) {
     if (context?.trim()) prompt += `\nRecent conversation for context:\n${context.slice(-3500)}`;
   }
 
-  const res = await ai.models.generateContent({
-    model: DIAGRAM_MODEL,
+  const client = getAi(apiKey);
+  const res = await client.models.generateContent({
+    model: (diagramModel || DIAGRAM_MODEL).trim(),
     contents: prompt,
     config: { systemInstruction: DIAGRAM_SYSTEM, responseMimeType: 'application/json', temperature: 0.2 },
   });
@@ -160,12 +166,12 @@ async function handleDiagram(req, res) {
   try { body = JSON.parse((await readBody(req)) || '{}'); }
   catch { return json(400, { error: { message: 'Invalid request.', hint: 'Reload the page and try again.' } }); }
 
-  const { topic = '', context = '', previousCode = '', error = '' } = body;
+  const { topic = '', context = '', previousCode = '', error = '', apiKey = '', diagramModel = '' } = body;
   if (!topic.trim() && !context.trim() && !previousCode.trim()) {
-    return json(400, { error: { message: 'Nothing to draw yet.', hint: 'Ask Gemini to explain something first, or type a topic and press Draw.' } });
+    return json(400, { error: { message: 'Nothing to draw yet.', hint: 'Ask Gemini to explain something first.' } });
   }
   try {
-    json(200, await generateDiagram({ topic, context, previousCode, error }));
+    json(200, await generateDiagram({ topic, context, previousCode, error, apiKey, diagramModel }));
   } catch (e) {
     console.error('Diagram error:', e?.message || e);
     const f = friendlyError(e);
@@ -179,7 +185,7 @@ const server = createServer(async (req, res) => {
 
     if (pathname === '/config') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ model: DEFAULT_MODEL }));
+      return res.end(JSON.stringify({ model: DEFAULT_MODEL, diagramModel: DIAGRAM_MODEL, hasServerKey: !!GEMINI_API_KEY }));
     }
     if (pathname === '/api/diagram' && req.method === 'POST') return handleDiagram(req, res);
 
@@ -284,7 +290,8 @@ wss.on('connection', (ws) => {
       setup.catch(() => {});
 
       try {
-        const s = await ai.live.connect({
+        const client = getAi(opts.apiKey);
+        const s = await client.live.connect({
           model,
           config: buildConfig(opts, tier.tools),
           callbacks: {

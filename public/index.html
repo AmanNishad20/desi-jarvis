@@ -4,11 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gemini Live</title>
-<meta name="theme-color" content="#f4f5fb">
+<meta name="theme-color" content="#fff6dc">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gemini Live">
@@ -24,33 +27,72 @@
 </script>
 <style>
   :root {
-    --bg: #f4f5fb; --card: #ffffff; --card2: #f7f8fd; --text: #151826; --muted: #667085;
-    --border: #e4e7ef; --accent: #6366f1; --accent2: #ec4899; --accent-text: #ffffff;
-    --ok: #16a34a; --warn: #d97706; --bad: #dc2626;
-    --ok-bg: #dcfce7; --warn-bg: #fef3c7; --bad-bg: #fee2e2; --idle-bg: #eef0f6;
-    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
-    --radius: 18px;
+    --bg: #fff6dc;
+    --dot: rgba(24, 24, 27, 0.065);
+    --card: #ffffff;
+    --card2: #fffbeb;
+    --text: #18181b;
+    --muted: #52525b;
+    --ink: #18181b;
+    --border: #18181b;
+    --accent: #3b82f6;
+    --accent2: #ff4d6d;
+    --comic-yellow: #fde047;
+    --comic-cyan: #22d3ee;
+    --accent-text: #ffffff;
+    --ok: #15803d; --warn: #b45309; --bad: #dc2626;
+    --ok-bg: #bbf7d0; --warn-bg: #fde68a; --bad-bg: #fecaca; --idle-bg: #f4f4f5;
+    --shadow-sm: 2px 2px 0 var(--ink);
+    --shadow: 4px 4px 0 var(--ink);
+    --shadow-lg: 6px 6px 0 var(--ink);
+    --radius: 20px;
+    --font-ui: 'Fredoka', 'Nunito', 'Trebuchet MS', system-ui, -apple-system, sans-serif;
+    --font-comic: 'Bangers', 'Fredoka', system-ui, sans-serif;
   }
   :root[data-theme="dark"] {
-    --bg: #0b0d14; --card: #131722; --card2: #181d2b; --text: #e8eaf2; --muted: #8b93a7;
-    --border: #262c3d; --accent: #818cf8; --accent2: #f472b6; --accent-text: #0b0d14;
+    --bg: #16162a;
+    --dot: rgba(255, 255, 255, 0.055);
+    --card: #22223b;
+    --card2: #2b2b4a;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --ink: #07070e;
+    --border: #07070e;
+    --accent: #60a5fa;
+    --accent2: #fb7185;
+    --comic-yellow: #facc15;
+    --comic-cyan: #22d3ee;
+    --accent-text: #07070e;
     --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
-    --ok-bg: #12301d; --warn-bg: #352a0a; --bad-bg: #3a1616; --idle-bg: #1d2232;
-    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    --ok-bg: #14532d; --warn-bg: #713f12; --bad-bg: #7f1d1d; --idle-bg: #313254;
+    --shadow-sm: 2px 2px 0 var(--ink);
+    --shadow: 4px 4px 0 var(--ink);
+    --shadow-lg: 6px 6px 0 var(--ink);
   }
+
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { height: 100%; }
   body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased; overscroll-behavior: none;
+    margin: 0;
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--dot) 1.5px, transparent 1.5px);
+    background-size: 14px 14px;
+    color: var(--text);
+    font: 600 15px/1.45 var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
   }
   button, input, select, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; }
-  button:disabled { opacity: .45; cursor: not-allowed; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  [data-icon] svg { width: 1.25em; height: 1.25em; display: block; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--comic-yellow); outline-offset: 2px; }
+  [data-icon] svg { width: 1.25em; height: 1.25em; display: block; stroke-width: 2.4; }
+
+  /* Custom comic scrollbars */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
 
   .app {
     height: 100dvh; display: flex; flex-direction: column;
@@ -58,275 +100,495 @@
   }
 
   /* ---------- header ---------- */
-  .top { display: flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border-bottom: 1px solid var(--border); background: var(--card); }
-  .brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.05rem; margin-right: auto; }
-  .brand img { width: 28px; height: 28px; border-radius: 8px; }
-  .chip { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .7rem; border-radius: 999px; background: var(--idle-bg); font-size: .8rem; font-weight: 600; white-space: nowrap; }
-  .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-  .chip[data-s="connected"] .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); }
-  .chip[data-s="connecting"] .dot, .chip[data-s="reconnecting"] .dot { background: var(--warn); animation: blink 1s infinite; }
+  .top {
+    display: flex; align-items: center; gap: .6rem;
+    padding: .65rem 1rem;
+    border-bottom: 3px solid var(--border);
+    background: var(--card);
+    z-index: 20;
+  }
+  .brand {
+    display: flex; align-items: center; gap: .6rem;
+    font-family: var(--font-comic);
+    font-size: 1.45rem; letter-spacing: .05em;
+    margin-right: auto; min-width: 0;
+  }
+  .brand img {
+    width: 34px; height: 34px; border-radius: 10px;
+    border: 2.5px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    flex-shrink: 0;
+  }
+  .brand .t {
+    color: var(--text);
+    text-shadow: 2px 2px 0 var(--comic-yellow);
+    white-space: nowrap;
+  }
+  :root[data-theme="dark"] .brand .t {
+    text-shadow: 2px 2px 0 var(--accent2);
+  }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: .45rem;
+    padding: .3rem .75rem; border-radius: 999px;
+    border: 2.5px solid var(--border);
+    background: var(--idle-bg);
+    box-shadow: var(--shadow-sm);
+    font-size: .8rem; font-weight: 700;
+    white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis;
+    transition: transform .1s ease, box-shadow .1s ease;
+  }
+  .chip:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+  .chip:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+  .chip .dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--border); background: var(--muted); flex-shrink: 0; }
+  .chip[data-s="connected"] { background: var(--ok-bg); color: var(--ok); }
+  .chip[data-s="connected"] .dot { background: var(--ok); }
+  .chip[data-s="connecting"], .chip[data-s="reconnecting"] { background: var(--warn-bg); color: var(--warn); }
+  .chip[data-s="connecting"] .dot, .chip[data-s="reconnecting"] .dot { background: var(--warn); animation: blink .8s infinite; }
   .chip[data-s="offline"] .dot, .chip[data-s="nointernet"] .dot { background: var(--bad); }
-  @keyframes blink { 50% { opacity: .3; } }
-  .icon-btn { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--border); background: var(--card); border-radius: 10px; padding: .45rem .6rem; }
-  .icon-btn:hover:not(:disabled) { background: var(--card2); }
+  .chip[data-s="nointernet"] { background: var(--bad-bg); color: var(--bad); }
+  @keyframes blink { 50% { opacity: .25; transform: scale(.85); } }
+
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+    border: 2.5px solid var(--border);
+    background: var(--card2);
+    border-radius: 12px;
+    padding: .45rem .65rem;
+    font-weight: 700;
+    box-shadow: var(--shadow-sm);
+    transition: transform .1s ease, box-shadow .1s ease, background .15s ease;
+    min-height: 40px; min-width: 40px;
+  }
+  .icon-btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); background: var(--comic-yellow); color: #18181b; }
+  .icon-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
 
   /* ---------- layout ---------- */
-  .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(340px, 430px) 1fr; gap: 1rem; padding: 1rem; }
-  .left { display: flex; flex-direction: column; gap: 1rem; min-height: 0; overflow-y: auto; padding-right: 2px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
-
-  /* ---------- stage (voice wave) ---------- */
-  .stage {
-    --w1: #94a3b8; --w2: #cbd5e1; --w3: #94a3b8;
-    color: #e8eaf2; padding: 1rem 1rem 1.1rem; text-align: center; border: 0;
-    background: radial-gradient(120% 90% at 50% 0%, #20254a 0%, #0f1222 55%, #0a0c16 100%);
+  .layout {
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column;
+    padding: .65rem;
+    width: 100%;
   }
-  .stage[data-state="ready"]     { --w1: #38bdf8; --w2: #818cf8; --w3: #c084fc; }
-  .stage[data-state="listening"] { --w1: #22d3ee; --w2: #6366f1; --w3: #a78bfa; }
-  .stage[data-state="thinking"]  { --w1: #fbbf24; --w2: #f472b6; --w3: #a78bfa; }
-  .stage[data-state="speaking"]  { --w1: #f472b6; --w2: #fb923c; --w3: #8b5cf6; }
-  .stage[data-state="connecting"]{ --w1: #fbbf24; --w2: #94a3b8; --w3: #fbbf24; }
-  .stage[data-state="muted"]     { --w1: #64748b; --w2: #94a3b8; --w3: #64748b; }
-  .wave-wrap { aspect-ratio: 3 / 1; width: 100%; }
-  #wave { width: 100%; height: 100%; display: block; overflow: visible; }
-  #wave stop { transition: stop-color .8s ease; }
-  #wave .s1 { stop-color: var(--w1); } #wave .s2 { stop-color: var(--w2); } #wave .s3 { stop-color: var(--w3); }
-  #waveMain path { fill: none; stroke-linecap: round; mix-blend-mode: screen; }
-  .state-label { min-height: 1.5em; font-weight: 600; letter-spacing: .02em; margin: .2rem 0 .9rem; }
-  .controls { display: flex; justify-content: center; align-items: flex-end; gap: 1.4rem; }
-  .ctl { display: flex; flex-direction: column; align-items: center; gap: .35rem; font-size: .72rem; color: #aab1c8; }
-  .round { display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08); color: #fff; width: 48px; height: 48px; transition: transform .1s, background .2s; }
-  .round:hover:not(:disabled) { background: rgba(255,255,255,.16); }
-  .round:active:not(:disabled) { transform: scale(.94); }
-  .round.lg { width: 76px; height: 76px; border: 0; background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 8px 28px rgba(99,102,241,.5); position: relative; }
-  .round.lg [data-icon] svg { width: 1.9em; height: 1.9em; }
-  .round.lg.live { background: linear-gradient(135deg, #ef4444, #f97316); box-shadow: 0 8px 28px rgba(239,68,68,.45); }
-  .round.lg.live::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid rgba(239,68,68,.55); animation: ring 1.6s ease-out infinite; }
-  @keyframes ring { from { transform: scale(.92); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
-  .round.on { background: rgba(239,68,68,.35); border-color: rgba(239,68,68,.7); }
-  .ptt { margin-top: 1rem; width: 100%; padding: .9rem; border-radius: 14px; border: 1px dashed rgba(255,255,255,.3); background: rgba(255,255,255,.06); color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; }
-  .ptt.held { background: rgba(34,211,238,.25); border-style: solid; }
-  .linkish { margin-top: .8rem; background: none; border: 0; color: #aab1c8; font-size: .8rem; text-decoration: underline; }
-  .stage .hint { color: #8a92ad; font-size: .75rem; margin-top: .6rem; }
+  .card {
+    background: var(--card);
+    border: 3px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+  }
 
-  /* ---------- settings ---------- */
-  #settings { padding: 1rem; }
+  .icon-btn.muted-ai {
+    background: #ff4d6d;
+    color: #fff;
+  }
+  .icon-btn.muted-ai:hover:not(:disabled) {
+    background: #e11d48;
+    color: #fff;
+  }
+
+  /* ---------- settings & log modals (closed by default, open on click) ---------- */
+  #settings, #logModal {
+    display: none;
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 60;
+    width: min(480px, calc(100vw - 2rem));
+    max-height: min(86dvh, 760px);
+    overflow-y: auto;
+    padding: 1rem 1.15rem;
+    animation: comic-modal .18s cubic-bezier(.2, 1.3, .4, 1);
+  }
+  #logModal { width: min(600px, calc(100vw - 2rem)); }
+  @keyframes comic-modal { from { opacity: 0; transform: translate(-50%, -46%) scale(.96); } }
+  @keyframes comic-sheet { from { opacity: 0; transform: translateY(24px); } }
+  #settings.open, #logModal.open { display: block; }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
-  .sheet-head h2 { margin: 0; font-size: 1.05rem; }
-  .sec { padding: .8rem 0; border-top: 1px solid var(--border); }
+  .sheet-head h2 { margin: 0; font-family: var(--font-comic); font-size: 1.4rem; letter-spacing: .04em; }
+  .sec { padding: .85rem 0; border-top: 2.5px dashed var(--border); }
   .sec:first-of-type { border-top: 0; }
-  .sec h3 { margin: 0 0 .6rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .6rem; }
+  .sec h3 {
+    margin: 0 0 .65rem; font-size: .82rem; font-weight: 800;
+    text-transform: uppercase; letter-spacing: .07em;
+    color: var(--text);
+    display: inline-block;
+    background: var(--comic-yellow); color: #18181b;
+    padding: .1rem .55rem; border: 2px solid #18181b; border-radius: 8px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .65rem; }
   .row > .grow { flex: 1; }
-  label.fld { display: block; font-size: .8rem; color: var(--muted); margin-bottom: .6rem; }
-  label.fld > * { margin-top: .25rem; }
-  input[type=text], input:not([type]), select, textarea { width: 100%; padding: .55rem .65rem; border: 1px solid var(--border); border-radius: 10px; background: var(--card2); }
+  label.fld { display: block; font-size: .82rem; font-weight: 700; color: var(--muted); margin-bottom: .65rem; }
+  label.fld > * { margin-top: .3rem; }
+  input[type=text], input[type=password], input:not([type]), select, textarea {
+    width: 100%; padding: .55rem .7rem;
+    border: 2.5px solid var(--border);
+    border-radius: 12px;
+    background: var(--card2);
+    font-weight: 600;
+  }
+  .input-wrap { display: flex; gap: .4rem; align-items: center; }
+  .input-wrap input { flex: 1; min-width: 0; }
   textarea { resize: vertical; }
-  .btn { padding: .55rem .9rem; border-radius: 10px; border: 1px solid var(--border); background: var(--card2); display: inline-flex; gap: .4rem; align-items: center; }
-  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: 0; }
-  .btn:hover:not(:disabled) { filter: brightness(.96); }
-  .badge { display: inline-block; padding: .12rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 600; background: var(--idle-bg); color: var(--muted); }
-  .badge.ok { background: var(--ok-bg); color: var(--ok); } .badge.bad { background: var(--bad-bg); color: var(--bad); } .badge.warn { background: var(--warn-bg); color: var(--warn); }
-  .sw { display: flex; gap: .6rem; align-items: flex-start; margin-bottom: .55rem; font-size: .9rem; }
-  .sw input { width: 1.1rem; height: 1.1rem; margin-top: .15rem; accent-color: var(--accent); }
-  .sw small { display: block; color: var(--muted); font-size: .76rem; }
-  .small { font-size: .78rem; color: var(--muted); }
-  #log { font: .74rem/1.4 ui-monospace, Menlo, monospace; max-height: 180px; overflow-y: auto; background: var(--card2); padding: .5rem; border-radius: 8px; white-space: pre-wrap; word-break: break-word; }
-  #log .e { color: var(--bad); } #log .w { color: var(--warn); }
-  details summary { cursor: pointer; font-weight: 600; margin-bottom: .5rem; }
-  #backdrop { display: none; }
-  #closeSettings { display: none; }
+  .btn {
+    padding: .55rem .95rem; border-radius: 12px;
+    border: 2.5px solid var(--border);
+    background: var(--card2);
+    font-weight: 700;
+    box-shadow: var(--shadow-sm);
+    display: inline-flex; gap: .4rem; align-items: center;
+    transition: transform .1s ease, box-shadow .1s ease;
+  }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+  .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
 
-  /* ---------- chat ---------- */
-  .chat { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-  .chat-head { display: flex; align-items: center; justify-content: space-between; padding: .7rem 1rem; border-bottom: 1px solid var(--border); font-weight: 700; }
-  .chat-head .tools { display: flex; gap: .4rem; }
-  #transcript { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; scroll-behavior: smooth; }
+  .badge {
+    display: inline-block; padding: .12rem .55rem; border-radius: 999px;
+    border: 2px solid var(--border);
+    font-size: .74rem; font-weight: 800;
+    background: var(--idle-bg); color: var(--text);
+  }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.bad { background: var(--bad-bg); color: var(--bad); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+
+  .sw { display: flex; gap: .6rem; align-items: flex-start; margin-bottom: .6rem; font-size: .9rem; font-weight: 700; cursor: pointer; }
+  .sw input { width: 1.2rem; height: 1.2rem; margin-top: .12rem; accent-color: var(--accent2); flex-shrink: 0; }
+  .sw small { display: block; color: var(--muted); font-size: .76rem; font-weight: 600; }
+  .small { font-size: .78rem; color: var(--muted); font-weight: 600; }
+  #log {
+    font: .74rem/1.4 ui-monospace, Menlo, monospace;
+    max-height: 180px; overflow-y: auto;
+    background: var(--card2); padding: .55rem;
+    border: 2px solid var(--border); border-radius: 10px;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  #log .e { color: var(--bad); font-weight: 700; } #log .w { color: var(--warn); font-weight: 700; }
+  details summary { cursor: pointer; font-weight: 800; margin-bottom: .5rem; }
+  #backdrop { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(10, 10, 22, .55); backdrop-filter: blur(2px); }
+  #backdrop.show { display: block; }
+  #closeSettings { display: inline-flex; }
+
+  /* ---------- chat (comic speech bubbles) ---------- */
+  .chat { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+  #transcript {
+    flex: 1; min-height: 0; overflow-y: auto;
+    padding: 1rem 1.1rem;
+    display: flex; flex-direction: column; gap: .95rem;
+    scroll-behavior: smooth;
+  }
   #transcript > * { flex-shrink: 0; }
-  .msg { display: flex; flex-direction: column; max-width: 88%; animation: pop .18s ease-out; }
-  @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+  .msg { display: flex; flex-direction: column; max-width: 84%; animation: comic-enter .2s cubic-bezier(.2, 1.4, .4, 1); position: relative; }
+  @keyframes comic-enter { from { opacity: 0; transform: translateY(8px) scale(.97); } }
   .msg.user { align-self: flex-end; align-items: flex-end; }
-  .msg.model { align-self: flex-start; }
-  .bubble { padding: .6rem .85rem; border-radius: 16px; white-space: pre-wrap; word-break: break-word; }
-  .msg.user .bubble { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border-bottom-right-radius: 5px; }
-  .msg.model .bubble { background: var(--card2); border: 1px solid var(--border); border-bottom-left-radius: 5px; }
-  .msg time { font-size: .68rem; color: var(--muted); margin: .15rem .4rem 0; }
-  .sysnote { align-self: center; font-size: .76rem; color: var(--muted); background: var(--idle-bg); padding: .15rem .7rem; border-radius: 999px; }
-  .empty { margin: auto; text-align: center; color: var(--muted); max-width: 440px; }
-  .empty h3 { color: var(--text); margin: 0 0 .3rem; }
-  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: .9rem; }
-  .chips button { border: 1px solid var(--border); background: var(--card2); border-radius: 999px; padding: .4rem .8rem; font-size: .82rem; }
-  .chips button:hover { border-color: var(--accent); }
-  .composer { display: flex; gap: .5rem; padding: .7rem; border-top: 1px solid var(--border); background: var(--card); }
-  .composer input { flex: 1; border-radius: 999px; padding: .65rem 1rem; }
-  .composer .icon-btn { border-radius: 999px; padding: .6rem .75rem; }
-  .composer .icon-btn.send { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: 0; }
+  .msg.model { align-self: flex-start; align-items: flex-start; }
+
+  .bubble {
+    padding: .68rem .95rem;
+    border-radius: 18px;
+    border: 2.5px solid var(--border);
+    box-shadow: var(--shadow);
+    white-space: pre-wrap; word-break: break-word;
+    position: relative;
+    line-height: 1.45;
+  }
+  .msg.user .bubble {
+    background: var(--accent);
+    color: #fff;
+    border-bottom-right-radius: 6px;
+  }
+  .msg.user .bubble::after {
+    content: ""; position: absolute; right: 10px; bottom: -10px;
+    width: 14px; height: 10px;
+    background: var(--accent);
+    border-right: 2.5px solid var(--border);
+    border-bottom: 2.5px solid var(--border);
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+  .msg.model .bubble {
+    background: var(--card2);
+    color: var(--text);
+    border-bottom-left-radius: 6px;
+  }
+  .msg.model .bubble::after {
+    content: ""; position: absolute; left: 10px; bottom: -10px;
+    width: 14px; height: 10px;
+    background: var(--card2);
+    border-left: 2.5px solid var(--border);
+    border-bottom: 2.5px solid var(--border);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+  .msg time { font-size: .7rem; font-weight: 700; color: var(--muted); margin: .35rem .45rem 0; }
+
+  .sysnote {
+    align-self: center;
+    font-size: .76rem; font-weight: 800; letter-spacing: .03em;
+    color: #18181b;
+    background: var(--comic-yellow);
+    border: 2px solid #18181b;
+    box-shadow: 2px 2px 0 #18181b;
+    padding: .2rem .8rem; border-radius: 8px;
+  }
+
+  .empty { margin: auto; text-align: center; color: var(--muted); max-width: 460px; padding: 1rem; }
+  .empty h3 {
+    font-family: var(--font-comic); font-size: 1.8rem; letter-spacing: .04em;
+    color: var(--text); margin: 0 0 .4rem;
+    text-shadow: 2px 2px 0 var(--comic-yellow);
+  }
+  :root[data-theme="dark"] .empty h3 { text-shadow: 2px 2px 0 var(--accent2); }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; margin-top: 1rem; }
+  .chips button {
+    border: 2.5px solid var(--border);
+    background: var(--card2);
+    border-radius: 999px;
+    padding: .45rem .9rem;
+    font-size: .84rem; font-weight: 700;
+    box-shadow: var(--shadow-sm);
+    transition: transform .1s ease, box-shadow .1s ease, background .15s ease;
+  }
+  .chips button:hover { background: var(--comic-yellow); color: #18181b; transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+  .chips button:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+
+  .composer {
+    display: flex; align-items: flex-end; gap: .5rem;
+    padding: .7rem .8rem;
+    border-top: 3px solid var(--border);
+    background: var(--card);
+  }
+  .composer textarea {
+    flex: 1; min-width: 0;
+    border-radius: 20px; padding: .58rem 1rem;
+    border: 2.5px solid var(--border);
+    background: var(--card2);
+    box-shadow: inset 2px 2px 0 rgba(0,0,0,.06);
+    resize: none;
+    overflow-y: hidden;
+    line-height: 1.4;
+    max-height: 150px;
+  }
+  .composer .icon-btn { border-radius: 999px; padding: .55rem .85rem; flex-shrink: 0; }
+  .composer .icon-btn.mic-btn { background: var(--accent); color: #fff; }
+  .composer .icon-btn.mic-btn:hover:not(:disabled) { background: #2563eb; color: #fff; }
+  .composer .icon-btn.mic-btn.live {
+    background: #ff4d6d; color: #fff;
+    animation: mic-pulse .9s ease-in-out infinite alternate;
+  }
+  @keyframes mic-pulse { from { box-shadow: 2px 2px 0 var(--ink); } to { box-shadow: 0 0 0 4px rgba(255, 77, 109, .35), 2px 2px 0 var(--ink); } }
+  .composer .icon-btn.send { background: var(--accent2); color: #fff; }
+  .composer .icon-btn.send:hover:not(:disabled) { background: #e11d48; color: #fff; }
 
   /* ---------- diagrams ---------- */
-  .diagram-card { align-self: stretch; border: 1px solid var(--border); border-radius: 14px; background: var(--card2); overflow: hidden; animation: pop .2s ease-out; }
-  .diagram-head { display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; border-bottom: 1px solid var(--border); }
-  .diagram-head strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .diagram-head .tag { font-size: .68rem; padding: .05rem .45rem; border-radius: 999px; background: var(--idle-bg); color: var(--muted); }
-  .diagram-head button { border: 0; background: none; padding: .3rem; border-radius: 8px; color: var(--muted); display: inline-flex; }
-  .diagram-head button:hover { background: var(--idle-bg); color: var(--text); }
-  .diagram-body { padding: .75rem; overflow: auto; text-align: center; max-height: 70vh; }
+  .diagram-card {
+    align-self: flex-start;
+    width: min(540px, 76%);
+    max-width: 100%;
+    border: 3px solid var(--border);
+    border-radius: 16px;
+    background: var(--card2);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    animation: comic-enter .2s ease-out;
+  }
+  .diagram-head {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .55rem .8rem;
+    border-bottom: 2.5px solid var(--border);
+    background: var(--comic-yellow);
+    color: #18181b;
+  }
+  .diagram-head strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+  .diagram-head .tag {
+    font-size: .7rem; font-weight: 800; text-transform: uppercase;
+    padding: .08rem .5rem; border-radius: 999px;
+    background: #fff; color: #18181b; border: 2px solid #18181b;
+  }
+  .diagram-head button {
+    border: 2px solid transparent; background: none; padding: .3rem; border-radius: 8px; color: #18181b; display: inline-flex;
+  }
+  .diagram-head button:hover { background: #fff; border-color: #18181b; }
+  .diagram-body { padding: .65rem; overflow: auto; text-align: center; max-height: 360px; background: var(--card); }
   .diagram-body svg { max-width: 100%; height: auto; }
-  .skeleton { height: 110px; border-radius: 10px; background: linear-gradient(90deg, var(--idle-bg) 25%, var(--card) 50%, var(--idle-bg) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; display: grid; place-items: center; color: var(--muted); font-size: .85rem; }
+  .skeleton {
+    height: 110px; border-radius: 12px;
+    border: 2px dashed var(--border);
+    background: linear-gradient(90deg, var(--idle-bg) 25%, var(--card2) 50%, var(--idle-bg) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+    display: grid; place-items: center; color: var(--muted); font-size: .88rem; font-weight: 700;
+  }
   @keyframes shimmer { to { background-position: -200% 0; } }
   .diagram-error { text-align: left; font-size: .85rem; }
-  .diagram-error pre { background: var(--card); border: 1px solid var(--border); padding: .6rem; border-radius: 8px; overflow: auto; max-height: 220px; font-size: .75rem; }
+  .diagram-error pre { background: var(--card2); border: 2px solid var(--border); padding: .65rem; border-radius: 10px; overflow: auto; max-height: 220px; font-size: .75rem; }
 
-  dialog { border: 1px solid var(--border); border-radius: 16px; background: var(--card); color: var(--text); padding: 0; width: min(96vw, 1100px); max-height: 92dvh; }
-  dialog::backdrop { background: rgba(0,0,0,.55); }
-  .dlg-head { display: flex; justify-content: space-between; align-items: center; padding: .6rem .9rem; border-bottom: 1px solid var(--border); font-weight: 700; }
-  #diagDialogBody { padding: 1rem; overflow: auto; max-height: calc(92dvh - 60px); text-align: center; }
-  #diagDialogBody svg { max-width: none; width: 100%; height: auto; }
+  dialog {
+    border: 3px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow-lg);
+    background: var(--card); color: var(--text);
+    padding: 0; width: min(96vw, 1100px); max-height: 92dvh;
+  }
+  dialog::backdrop { background: rgba(10, 10, 22, .65); backdrop-filter: blur(2px); }
+  .dlg-head {
+    display: flex; justify-content: space-between; align-items: center; gap: .6rem;
+    padding: .65rem 1rem; border-bottom: 3px solid var(--border);
+    background: var(--comic-yellow); color: #18181b;
+    font-family: var(--font-comic); font-size: 1.2rem; letter-spacing: .04em;
+  }
+  .dlg-head span#diagDialogTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dlg-tools { display: flex; align-items: center; gap: .35rem; flex-shrink: 0; }
+  .dlg-tools .zoom-pct { font-family: var(--font-ui); font-size: .8rem; font-weight: 800; min-width: 3.4em; padding: .35rem .5rem; }
+  #diagDialogBody { padding: 1rem; overflow: auto; max-height: calc(92dvh - 64px); text-align: center; display: block; }
+  #diagDialogBody svg { max-width: 100%; width: 100%; height: auto; display: block; margin: 0 auto; }
 
-  /* ---------- toasts ---------- */
-  #toasts { position: fixed; z-index: 100; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: .5rem; width: min(380px, calc(100vw - 2rem)); pointer-events: none; padding-bottom: env(safe-area-inset-bottom); }
-  .toast { pointer-events: auto; display: flex; gap: .6rem; padding: .7rem .8rem; border-radius: 14px; background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--accent); box-shadow: var(--shadow); animation: pop .2s ease-out; }
-  .toast.success { border-left-color: var(--ok); } .toast.warn { border-left-color: var(--warn); } .toast.error { border-left-color: var(--bad); }
+  /* ---------- toasts (comic callouts) ---------- */
+  #toasts {
+    position: fixed; z-index: 100; right: 1rem; bottom: 1rem;
+    display: flex; flex-direction: column; gap: .6rem;
+    width: min(380px, calc(100vw - 2rem));
+    pointer-events: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .toast {
+    pointer-events: auto; display: flex; gap: .6rem; padding: .75rem .85rem;
+    border-radius: 16px;
+    background: var(--card);
+    border: 3px solid var(--border);
+    border-left-width: 8px;
+    border-left-color: var(--accent);
+    box-shadow: var(--shadow);
+    animation: comic-enter .2s ease-out;
+  }
+  .toast.success { border-left-color: var(--ok); }
+  .toast.warn { border-left-color: var(--warn); }
+  .toast.error { border-left-color: var(--bad); }
   .toast .t-body { flex: 1; min-width: 0; }
-  .toast strong { display: block; }
+  .toast strong { display: block; font-weight: 800; }
   .toast p { margin: .15rem 0 0; font-size: .85rem; color: var(--muted); }
-  .toast small { display: block; margin-top: .3rem; font-size: .72rem; color: var(--muted); opacity: .8; word-break: break-word; }
-  .toast .acts { display: flex; gap: .4rem; margin-top: .5rem; flex-wrap: wrap; }
-  .toast .acts button { padding: .3rem .7rem; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); font-size: .8rem; }
-  .toast .x { border: 0; background: none; color: var(--muted); align-self: flex-start; padding: .1rem; }
+  .toast small { display: block; margin-top: .3rem; font-size: .72rem; color: var(--muted); opacity: .85; word-break: break-word; }
+  .toast .acts { display: flex; gap: .45rem; margin-top: .55rem; flex-wrap: wrap; }
+  .toast .acts button {
+    padding: .32rem .75rem; border-radius: 10px;
+    border: 2px solid var(--border); background: var(--comic-yellow); color: #18181b;
+    font-size: .8rem; font-weight: 800; box-shadow: var(--shadow-sm);
+  }
+  .toast .x { border: 0; background: none; color: var(--muted); align-self: flex-start; padding: .15rem; }
 
-  /* ---------- phone / tablet ---------- */
+  /* ---------- phone / tablet responsive ---------- */
   @media (max-width: 959px) {
-    .layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); padding: .5rem; gap: .5rem; }
-    .left { overflow: visible; }
-    .stage { padding: .6rem .8rem .8rem; }
-    .wave-wrap { aspect-ratio: 4 / 1; }
-    .state-label { margin-bottom: .5rem; }
-    .stage .hint { display: none; }
-    .round.lg { width: 64px; height: 64px; }
-    .round { width: 44px; height: 44px; }
-    .brand span.t { display: none; }
-    #settings { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; max-height: 88dvh; overflow-y: auto; border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform .25s ease; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
-    #settings.open { transform: none; }
-    #closeSettings { display: inline-flex; }
-    #backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.5); }
-    #backdrop.show { display: block; }
-    .msg { max-width: 94%; }
-    #toasts { left: .5rem; right: .5rem; width: auto; bottom: .5rem; }
+    .layout { padding: .55rem; }
+    #settings, #logModal {
+      top: auto; left: .5rem; right: .5rem; bottom: 0;
+      width: auto;
+      transform: none;
+      animation: comic-sheet .2s cubic-bezier(.2, 1.1, .3, 1);
+      max-height: 88dvh;
+      border-radius: 24px 24px 0 0;
+      border-bottom: 0;
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    }
+    .msg { max-width: 92%; }
+    .diagram-card { align-self: stretch; width: auto; }
+    .diagram-body { max-height: 60vh; }
+    #toasts { left: .6rem; right: .6rem; width: auto; bottom: .6rem; }
     .btn-lbl { display: none; }
   }
-  @media (max-height: 520px) and (orientation: landscape) {
-    .wave-wrap { aspect-ratio: 8 / 1; } .state-label { display: none; } .round.lg { width: 52px; height: 52px; }
+  @media (max-width: 600px) {
+    .top { padding: .45rem .6rem; gap: .35rem; }
+    .brand { font-size: 1.1rem; gap: .35rem; }
+    .brand img { width: 28px; height: 28px; }
+    .brand .t { display: none; }
+    .chip { padding: .2rem .55rem; font-size: .72rem; max-width: 36vw; }
+    .icon-btn { padding: .38rem .5rem; min-height: 36px; min-width: 36px; border-radius: 10px; }
+    .composer { padding: .55rem; gap: .4rem; }
+    .composer .icon-btn { padding: .5rem .68rem; }
+    #transcript { padding: .75rem; gap: .8rem; }
   }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
     <div class="brand"><img src="/icons/icon-192.png" alt=""><span class="t">Gemini Live</span></div>
-    <span class="chip" id="connChip" data-s="offline"><span class="dot"></span><span id="connText">Not connected</span></span>
-    <button class="icon-btn" id="installBtn" hidden title="Install app"><span data-icon="download"></span><span class="btn-lbl">Install</span></button>
-    <button class="icon-btn" id="themeBtn" title="Theme"><span id="themeIcon" data-icon="monitor"></span></button>
-    <button class="icon-btn" id="settingsBtn" title="Settings"><span data-icon="sliders"></span><span class="btn-lbl">Settings</span></button>
+    <button type="button" class="chip" id="connChip" data-s="offline" title="Click to connect"><span class="dot"></span><span id="connText">Not connected</span></button>
+    <button class="icon-btn" id="silenceBtn" title="Silence AI voice" aria-label="Silence AI voice"><span id="silenceIcon" data-icon="volume"></span><span class="btn-lbl" id="silenceLbl">Silence</span></button>
+    <button class="icon-btn" id="downloadBtn" title="Download transcript" aria-label="Download transcript"><span data-icon="download"></span></button>
+    <button class="icon-btn" id="clearBtn" title="Clear conversation" aria-label="Clear conversation"><span data-icon="trash"></span></button>
+    <button class="icon-btn" id="logBtn" title="Debug log" aria-label="Debug log"><span data-icon="terminal"></span><span class="btn-lbl">Log</span></button>
+    <button class="icon-btn" id="themeBtn" title="Theme" aria-label="Theme"><span id="themeIcon" data-icon="monitor"></span></button>
+    <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Settings"><span data-icon="sliders"></span><span class="btn-lbl">Settings</span></button>
   </header>
 
   <div class="layout">
-    <div class="left">
-      <section class="stage card" id="stage" data-state="offline">
-        <div class="wave-wrap">
-          <svg id="wave" viewBox="0 0 600 200" role="img" aria-label="Voice activity animation">
-            <defs>
-              <linearGradient id="gA" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0"><stop offset="0" class="s1"/><stop offset=".5" class="s2"/><stop offset="1" class="s3"/></linearGradient>
-              <linearGradient id="gB" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0"><stop offset="0" class="s3"/><stop offset=".5" class="s1"/><stop offset="1" class="s2"/></linearGradient>
-              <linearGradient id="gC" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0"><stop offset="0" class="s2"/><stop offset=".5" class="s3"/><stop offset="1" class="s1"/></linearGradient>
-              <filter id="glow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
-            </defs>
-            <g id="waveMain"></g>
-            <use href="#waveMain" filter="url(#glow)" opacity=".7"/>
-          </svg>
-        </div>
-        <div class="state-label" id="stateLabel" aria-live="polite">Not connected</div>
-        <div class="controls">
-          <div class="ctl"><button class="round" id="muteBtn" disabled aria-label="Mute microphone"><span id="muteIcon" data-icon="mic"></span></button><span id="muteCap">Mute</span></div>
-          <div class="ctl"><button class="round lg" id="talkBtn" aria-label="Start talking"><span id="talkIcon" data-icon="mic"></span></button><span id="talkCap">Start</span></div>
-          <div class="ctl"><button class="round" id="stopPlayBtn" disabled aria-label="Stop playback"><span data-icon="volume-x"></span></button><span>Silence</span></div>
-        </div>
-        <button class="ptt" id="pttBtn" hidden>Hold to talk (or hold Space)</button>
-        <button class="linkish" id="endBtn" hidden>End session</button>
-        <div class="hint">Space = mute · Esc = stop playback · use headphones to avoid echo</div>
-      </section>
-
-      <div id="backdrop"></div>
-      <aside class="card" id="settings" aria-label="Settings">
-        <div class="sheet-head"><h2>Settings</h2><button class="icon-btn" id="closeSettings" aria-label="Close"><span data-icon="x"></span></button></div>
-
-        <div class="sec">
-          <h3>Permissions &amp; devices</h3>
-          <div class="row"><span class="small">Mic</span><span id="micPerm" class="badge">unknown</span><span class="small">Speaker</span><span id="spkState" class="badge">off</span><span class="small">Secure</span><span id="secureState" class="badge">…</span></div>
-          <div class="row">
-            <button class="btn primary" id="reqMicBtn"><span data-icon="mic"></span>Request microphone</button>
-            <button class="btn" id="spkBtn"><span data-icon="volume"></span>Test speaker</button>
-          </div>
-          <label class="fld">Input device
-            <select id="micSelect"><option value="">Default microphone</option></select>
-          </label>
-          <button class="btn" id="refreshDevBtn"><span data-icon="refresh"></span>Refresh devices</button>
-        </div>
-
-        <div class="sec">
-          <h3>Gemini</h3>
-          <label class="fld">Model ID<input id="modelInput" type="text" placeholder="loading…" autocomplete="off" spellcheck="false"></label>
-          <label class="fld">Voice
-            <select id="voiceSelect">
-              <option value="">Model default</option>
-              <option>Puck</option><option>Charon</option><option>Kore</option><option>Fenrir</option>
-              <option>Aoede</option><option>Leda</option><option>Orus</option><option>Zephyr</option>
-            </select>
-          </label>
-          <label class="fld">System instruction (optional)
-            <textarea id="sysInput" rows="2" placeholder="e.g. You are a friendly tutor. Keep answers short."></textarea>
-          </label>
-          <label class="sw"><input type="checkbox" id="optDiagrams"><span>Auto diagrams<small>Gemini can draw diagrams while explaining (tool call).</small></span></label>
-          <label class="sw"><input type="checkbox" id="optSearch"><span>Google Search grounding<small>Lets Gemini look things up on Google for recent facts.</small></span></label>
-          <label class="sw"><input type="checkbox" id="optPtt"><span>Push-to-talk<small>Mic only sends while you hold the button or Space.</small></span></label>
-          <label class="sw"><input type="checkbox" id="optReconnect"><span>Auto-reconnect<small>Resumes the session automatically if the connection drops.</small></span></label>
-          <div class="row">
-            <button class="btn primary" id="connectBtn">Connect</button>
-            <button class="btn" id="disconnectBtn" disabled>Disconnect</button>
-          </div>
-          <div class="small">Changes apply the next time you connect (press Reconnect).</div>
-        </div>
-
-        <div class="sec">
-          <details>
-            <summary>Debug log</summary>
-            <div class="row"><button class="btn" id="clearLogBtn">Clear log</button></div>
-            <div id="log"></div>
-          </details>
-        </div>
-      </aside>
-    </div>
-
     <section class="chat card">
-      <div class="chat-head">
-        <span>Conversation</span>
-        <div class="tools">
-          <button class="icon-btn" id="downloadBtn" title="Download transcript"><span data-icon="download"></span></button>
-          <button class="icon-btn" id="clearBtn" title="Clear conversation"><span data-icon="trash"></span></button>
-        </div>
-      </div>
       <div id="transcript"></div>
       <form class="composer" id="composer" autocomplete="off">
-        <button type="button" class="icon-btn" id="drawBtn" title="Draw a diagram of this topic"><span data-icon="pen"></span><span class="btn-lbl">Draw</span></button>
-        <input id="textInput" type="text" placeholder="Type a message or a topic…" enterkeyhint="send">
-        <button type="submit" class="icon-btn send" id="sendBtn" title="Send"><span data-icon="send"></span></button>
+        <button type="button" class="icon-btn mic-btn" id="talkBtn" aria-label="Start talking" title="Start / stop voice conversation"><span id="talkIcon" data-icon="mic"></span></button>
+        <textarea id="textInput" rows="1" placeholder="Ask anything or explain a concept…" enterkeyhint="send"></textarea>
+        <button type="submit" class="icon-btn send" id="sendBtn" title="Send" aria-label="Send"><span data-icon="send"></span></button>
       </form>
     </section>
   </div>
 </div>
 
+<div id="backdrop"></div>
+<aside class="card" id="settings" aria-label="Settings">
+  <div class="sheet-head"><h2>Settings</h2><button class="icon-btn" id="closeSettings" aria-label="Close"><span data-icon="x"></span></button></div>
+
+  <div class="sec">
+    <h3>Permissions &amp; audio</h3>
+    <div class="row"><span class="small">Mic</span><span id="micPerm" class="badge">unknown</span><span class="small">Speaker</span><span id="spkState" class="badge">off</span><span class="small">Secure</span><span id="secureState" class="badge">…</span></div>
+    <div class="row">
+      <button class="btn primary" id="reqMicBtn"><span data-icon="mic"></span>Request microphone</button>
+      <button class="btn" id="spkBtn"><span data-icon="volume"></span>Test speaker</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>Gemini</h3>
+    <label class="fld">Voice
+      <select id="voiceSelect">
+        <option value="">Model default</option>
+        <option>Puck</option><option>Charon</option><option>Kore</option><option>Fenrir</option>
+        <option>Aoede</option><option>Leda</option><option>Orus</option><option>Zephyr</option>
+      </select>
+    </label>
+    <label class="fld">System instruction (optional)
+      <textarea id="sysInput" rows="2" placeholder="e.g. You are a friendly tutor. Keep answers short."></textarea>
+    </label>
+    <label class="sw"><input type="checkbox" id="optDiagrams"><span>Auto diagrams<small>Automatically generates diagrams when explaining concepts.</small></span></label>
+    <label class="sw"><input type="checkbox" id="optSearch"><span>Google Search grounding<small>Lets Gemini look things up on Google for recent facts.</small></span></label>
+    <div class="row">
+      <button class="btn primary" id="connectBtn">Connect</button>
+      <button class="btn" id="disconnectBtn" disabled>Disconnect</button>
+    </div>
+    <div class="small">Changes apply the next time you connect (press Reconnect).</div>
+  </div>
+</aside>
+
+<aside class="card" id="logModal" aria-label="Debug Log">
+  <div class="sheet-head"><h2>Debug Log</h2><button class="icon-btn" id="closeLog" aria-label="Close"><span data-icon="x"></span></button></div>
+  <div class="row"><button class="btn" id="clearLogBtn">Clear log</button></div>
+  <div id="log"></div>
+</aside>
+
 <div id="toasts" aria-live="polite"></div>
-<dialog id="diagDialog"><div class="dlg-head"><span id="diagDialogTitle">Diagram</span><button class="icon-btn" id="diagDialogClose" aria-label="Close"><span data-icon="x"></span></button></div><div id="diagDialogBody"></div></dialog>
+<dialog id="diagDialog">
+  <div class="dlg-head">
+    <span id="diagDialogTitle">Diagram</span>
+    <div class="dlg-tools">
+      <button type="button" class="icon-btn" id="diagZoomOut" title="Zoom out" aria-label="Zoom out"><span data-icon="minus"></span></button>
+      <button type="button" class="icon-btn zoom-pct" id="diagZoomReset" title="Reset zoom" aria-label="Reset zoom">100%</button>
+      <button type="button" class="icon-btn" id="diagZoomIn" title="Zoom in" aria-label="Zoom in"><span data-icon="plus"></span></button>
+      <button type="button" class="icon-btn" id="diagDialogClose" aria-label="Close"><span data-icon="x"></span></button>
+    </div>
+  </div>
+  <div id="diagDialogBody"></div>
+</dialog>
 
 <script>
 (() => {
@@ -362,6 +624,11 @@ const ICONS = {
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   maximize: '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>',
   refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+  terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
+  plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  minus: '<line x1="5" y1="12" x2="19" y2="12"/>',
+  eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+  'eye-off': '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>',
   x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
 };
 const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
@@ -370,11 +637,12 @@ $$('[data-icon]').forEach((n) => { n.innerHTML = icon(n.dataset.icon); });
 
 /* ====================================================== element refs */
 const el = {};
-['connChip','connText','installBtn','themeBtn','themeIcon','settingsBtn','stage','wave','waveMain','stateLabel',
- 'muteBtn','muteIcon','muteCap','talkBtn','talkIcon','talkCap','stopPlayBtn','pttBtn','endBtn','backdrop','settings','closeSettings',
- 'micPerm','spkState','secureState','reqMicBtn','spkBtn','refreshDevBtn','micSelect','modelInput','voiceSelect','sysInput',
- 'optDiagrams','optSearch','optPtt','optReconnect','connectBtn','disconnectBtn','log','clearLogBtn',
- 'transcript','composer','textInput','sendBtn','drawBtn','downloadBtn','clearBtn','toasts','diagDialog','diagDialogBody','diagDialogTitle','diagDialogClose',
+['connChip','connText','silenceBtn','silenceIcon','silenceLbl','themeBtn','themeIcon','settingsBtn','logBtn',
+ 'talkBtn','talkIcon','backdrop','settings','closeSettings','logModal','closeLog',
+ 'micPerm','spkState','secureState','reqMicBtn','spkBtn','voiceSelect','sysInput',
+ 'optDiagrams','optSearch','connectBtn','disconnectBtn','log','clearLogBtn',
+ 'transcript','composer','textInput','sendBtn','downloadBtn','clearBtn','toasts',
+ 'diagDialog','diagDialogBody','diagDialogTitle','diagDialogClose','diagZoomOut','diagZoomReset','diagZoomIn',
 ].forEach((id) => { el[id] = document.getElementById(id); });
 
 /* ====================================================== logging + notifications */
@@ -433,24 +701,27 @@ window.addEventListener('unhandledrejection', (e) => {
 const opts = {
   diagrams: store.get('diagrams', true),
   search: store.get('search', false),
-  ptt: store.get('ptt', false),
-  autoReconnect: store.get('autoReconnect', true),
+  autoReconnect: true,
 };
 el.optDiagrams.checked = opts.diagrams;
 el.optSearch.checked = opts.search;
-el.optPtt.checked = opts.ptt;
-el.optReconnect.checked = opts.autoReconnect;
 el.voiceSelect.value = store.get('voice', '');
 el.sysInput.value = store.get('sys', '');
-el.pttBtn.hidden = !opts.ptt;
 
-el.optDiagrams.onchange = () => { opts.diagrams = el.optDiagrams.checked; store.set('diagrams', opts.diagrams); };
-el.optSearch.onchange = () => { opts.search = el.optSearch.checked; store.set('search', opts.search); };
-el.optReconnect.onchange = () => { opts.autoReconnect = el.optReconnect.checked; store.set('autoReconnect', opts.autoReconnect); };
-el.optPtt.onchange = () => { opts.ptt = el.optPtt.checked; store.set('ptt', opts.ptt); el.pttBtn.hidden = !opts.ptt; updateControls(); };
-el.voiceSelect.onchange = () => store.set('voice', el.voiceSelect.value);
-el.sysInput.onchange = () => store.set('sys', el.sysInput.value);
-el.modelInput.onchange = () => store.set('model', el.modelInput.value.trim());
+function saveSettings() {
+  store.set('diagrams', opts.diagrams);
+  store.set('search', opts.search);
+  store.set('voice', el.voiceSelect.value);
+  store.set('sys', el.sysInput.value);
+  store.set('aiMuted', aiMuted);
+}
+
+el.optDiagrams.onchange = () => { opts.diagrams = el.optDiagrams.checked; saveSettings(); };
+el.optSearch.onchange = () => { opts.search = el.optSearch.checked; saveSettings(); };
+el.voiceSelect.onchange = saveSettings;
+el.sysInput.oninput = saveSettings;
+el.sysInput.onchange = saveSettings;
+window.addEventListener('pagehide', saveSettings);
 
 /* ====================================================== theme */
 const THEMES = ['auto', 'light', 'dark'];
@@ -459,7 +730,7 @@ const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 function isDark() { return themeMode === 'dark' || (themeMode === 'auto' && darkMQ.matches); }
 function applyTheme() {
   document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]').content = isDark() ? '#0b0d14' : '#f4f5fb';
+  document.querySelector('meta[name="theme-color"]').content = isDark() ? '#16162a' : '#fff6dc';
   setIcon(el.themeIcon, { auto: 'monitor', light: 'sun', dark: 'moon' }[themeMode]);
   el.themeBtn.title = `Theme: ${themeMode} (click to change)`;
   if (mermaidLib) { initMermaid(); rerenderAllDiagrams(); }
@@ -471,12 +742,29 @@ el.themeBtn.onclick = () => {
 };
 darkMQ.addEventListener?.('change', () => { if (themeMode === 'auto') applyTheme(); });
 
-/* ====================================================== settings sheet (phone) / panel (desktop) */
-function openSettings() { el.settings.classList.add('open'); el.backdrop.classList.add('show'); if (matchMedia('(min-width: 960px)').matches) el.settings.scrollIntoView({ behavior: 'smooth' }); }
-function closeSettings() { el.settings.classList.remove('open'); el.backdrop.classList.remove('show'); }
-el.settingsBtn.onclick = () => (el.settings.classList.contains('open') ? closeSettings() : openSettings());
-el.closeSettings.onclick = closeSettings;
-el.backdrop.onclick = closeSettings;
+/* ====================================================== settings & log modals */
+function closeAllModals() {
+  el.settings.classList.remove('open');
+  el.logModal.classList.remove('open');
+  el.backdrop.classList.remove('show');
+}
+function openSettings() {
+  el.logModal.classList.remove('open');
+  el.settings.classList.add('open');
+  el.backdrop.classList.add('show');
+}
+function closeSettings() { closeAllModals(); }
+function openLog() {
+  el.settings.classList.remove('open');
+  el.logModal.classList.add('open');
+  el.backdrop.classList.add('show');
+  el.log.scrollTop = el.log.scrollHeight;
+}
+el.settingsBtn.onclick = () => (el.settings.classList.contains('open') ? closeAllModals() : openSettings());
+el.logBtn.onclick = () => (el.logModal.classList.contains('open') ? closeAllModals() : openLog());
+el.closeSettings.onclick = closeAllModals;
+el.closeLog.onclick = closeAllModals;
+el.backdrop.onclick = closeAllModals;
 
 /* ====================================================== environment checks */
 function micApiAvailable() { return window.isSecureContext && !!navigator.mediaDevices?.getUserMedia; }
@@ -528,14 +816,7 @@ async function refreshDevices() {
   try {
     if (!navigator.mediaDevices?.enumerateDevices) return;
     const mics = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
-    const prev = el.micSelect.value;
-    el.micSelect.innerHTML = '<option value="">Default microphone</option>';
-    mics.forEach((d, i) => {
-      const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || `Microphone ${i + 1}`;
-      el.micSelect.appendChild(o);
-    });
-    if (Array.from(el.micSelect.options).some((o) => o.value === prev)) el.micSelect.value = prev;
-    log('info', `Found ${mics.length} microphone(s)`);
+    log('info', `Found ${mics.length} microphone(s) (using default)`);
   } catch (e) { log('warn', 'enumerateDevices failed', e?.message); }
 }
 navigator.mediaDevices?.addEventListener?.('devicechange', refreshDevices);
@@ -559,6 +840,7 @@ async function requestMic() {
 /* ====================================================== audio output */
 let outCtx = null, outGain = null, outAnalyser = null;
 let nextPlayTime = 0;
+let aiMuted = store.get('aiMuted', false);
 const activeSources = new Set();
 
 async function ensureOut() {
@@ -566,7 +848,7 @@ async function ensureOut() {
   if (!outCtx || outCtx.state === 'closed') {
     try { outCtx = new AC({ sampleRate: 24000 }); } catch { outCtx = new AC(); }
     outGain = outCtx.createGain();
-    outGain.gain.value = 1;
+    outGain.gain.value = aiMuted ? 0 : 1;
     outAnalyser = outCtx.createAnalyser(); outAnalyser.fftSize = 512;
     outGain.connect(outCtx.destination);
     outGain.connect(outAnalyser);
@@ -632,7 +914,7 @@ const isSpeaking = () => activeSources.size > 0;
 
 /* ====================================================== microphone capture */
 let inCtx = null, micStream = null, micSource = null, workletNode = null, silentGain = null, micAnalyser = null;
-let micActive = false, muted = false, pttHeld = false;
+let micActive = false, muted = false, bargeTimer = null, bargeHits = 0, bargeInUntil = 0;
 
 function toBase64(buffer) {
   const bytes = new Uint8Array(buffer);
@@ -640,7 +922,7 @@ function toBase64(buffer) {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
-const canSendAudio = () => conn.geminiReady && !muted && (!opts.ptt || pttHeld);
+const canSendAudio = () => conn.geminiReady && !muted;
 
 async function startMic() {
   if (micActive) return true;
@@ -649,7 +931,6 @@ async function startMic() {
     await ensureOut();
     micStream = await navigator.mediaDevices.getUserMedia({
       audio: {
-        deviceId: el.micSelect.value ? { exact: el.micSelect.value } : undefined,
         channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true,
       },
     });
@@ -675,6 +956,25 @@ async function startMic() {
       stopMic();
     };
     micActive = true;
+    bargeHits = 0;
+    clearInterval(bargeTimer);
+    const bargeBuf = new Float32Array(512);
+    bargeTimer = setInterval(() => {
+      if (!micActive || muted || !micAnalyser || !isSpeaking()) { bargeHits = 0; return; }
+      micAnalyser.getFloatTimeDomainData(bargeBuf);
+      let sum = 0;
+      for (let i = 0; i < bargeBuf.length; i++) sum += bargeBuf[i] * bargeBuf[i];
+      const rms = Math.sqrt(sum / bargeBuf.length);
+      if (rms > 0.05) {
+        if (++bargeHits >= 2) {
+          bargeHits = 0;
+          bargeInUntil = Date.now() + 350;
+          stopPlayback();
+        }
+      } else {
+        bargeHits = 0;
+      }
+    }, 60);
     updateControls();
     log('info', 'Mic started:', micStream.getAudioTracks()[0].label);
     return true;
@@ -689,7 +989,8 @@ async function startMic() {
 
 function stopMic() {
   const was = micActive;
-  micActive = false; pttHeld = false;
+  micActive = false; bargeHits = 0;
+  clearInterval(bargeTimer); bargeTimer = null;
   try { workletNode?.disconnect(); micSource?.disconnect(); silentGain?.disconnect(); } catch {}
   micStream?.getTracks().forEach((t) => { t.onended = null; t.stop(); });
   inCtx?.close().catch(() => {});
@@ -716,12 +1017,21 @@ function renderConn() {
     if (!countdownTimer) countdownTimer = setInterval(renderConn, 500);
   } else if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
   el.connText.textContent = txt;
+  const activeConn = s === 'connected' || s === 'connecting' || s === 'reconnecting';
+  el.connChip.title = activeConn ? 'Click to disconnect' : 'Click to connect';
+  el.connChip.setAttribute('aria-pressed', activeConn ? 'true' : 'false');
   el.connectBtn.textContent = s === 'connected' ? 'Reconnect' : 'Connect';
   el.connectBtn.disabled = s === 'connecting';
   el.disconnectBtn.disabled = s === 'offline' || s === 'nointernet';
-  el.endBtn.hidden = !conn.wantConnected;
   updateControls();
 }
+el.connChip.onclick = () => {
+  if (conn.state === 'connected' || conn.state === 'connecting' || conn.state === 'reconnecting') {
+    userDisconnect();
+  } else {
+    connectGemini().catch(() => {});
+  }
+};
 
 function wsOpen() { return conn.ws && conn.ws.readyState === WebSocket.OPEN; }
 function wsSend(obj) { if (wsOpen()) conn.ws.send(JSON.stringify(obj)); }
@@ -763,7 +1073,6 @@ function failPending(err) {
 function currentSettings(auto) {
   return {
     type: 'connect',
-    model: el.modelInput.value.trim(),
     voice: el.voiceSelect.value,
     systemInstruction: el.sysInput.value,
     diagrams: opts.diagrams,
@@ -864,6 +1173,8 @@ window.addEventListener('online', () => {
 
 /* ====================================================== messages from server */
 let awaitingReply = false, awaitingSince = 0;
+let turnDiagramSent = false, lastTurnPrompt = '';
+const CONCEPT_RE = /\b(explain|how\s+does|how\s+do|how\s+is|how\s+are|how\s+to|what\s+is|what\s+are|diagram|draw|visuali[sz]e|compare|difference|architecture|workflow|cycle|process|steps|works|working|mechanism|structure|pipeline)\b/i;
 
 function handleServerMessage(m) {
   switch (m.type) {
@@ -875,7 +1186,7 @@ function handleServerMessage(m) {
       log('info', 'Gemini ready', m.model);
       break;
     case 'gemini': handleGemini(m.msg); break;
-    case 'diagram': addDiagramCard({ title: m.title, code: m.code, source: 'live' }); break;
+    case 'diagram': turnDiagramSent = true; addDiagramCard({ title: m.title, code: m.code, source: 'live' }); break;
     case 'warning': notify({ level: 'warn', key: 'warn', title: 'Heads up', help: m.message }); break;
     case 'error': {
       const fatal = ['auth', 'model', 'quota', 'badrequest'].includes(m.kind);
@@ -914,13 +1225,23 @@ function handleGemini(msg) {
   if (!sc) return;
   if (sc.modelTurn?.parts) {
     for (const p of sc.modelTurn.parts) {
-      if (p.inlineData?.data) { awaitingReply = false; playPcm(p.inlineData.data, p.inlineData.mimeType); }
+      if (p.inlineData?.data && Date.now() > bargeInUntil) { awaitingReply = false; playPcm(p.inlineData.data, p.inlineData.mimeType); }
     }
   }
-  if (sc.inputTranscription?.text) { appendText('user', sc.inputTranscription.text); awaitingReply = true; awaitingSince = Date.now(); }
+  if (sc.inputTranscription?.text) {
+    if (lastRole !== 'user') { turnDiagramSent = false; lastTurnPrompt = ''; }
+    lastTurnPrompt += sc.inputTranscription.text;
+    appendText('user', sc.inputTranscription.text);
+    awaitingReply = true; awaitingSince = Date.now();
+  }
   if (sc.outputTranscription?.text) { awaitingReply = false; appendText('model', sc.outputTranscription.text); }
-  if (sc.interrupted) { stopPlayback(); awaitingReply = false; }
-  if (sc.turnComplete) { lastRole = null; currentMsg = null; awaitingReply = false; }
+  if (sc.interrupted) { bargeInUntil = 0; stopPlayback(); awaitingReply = false; }
+  if (sc.turnComplete) {
+    const promptToDraw = lastTurnPrompt.trim();
+    const shouldAutoDraw = opts.diagrams && !turnDiagramSent && CONCEPT_RE.test(promptToDraw);
+    lastRole = null; currentMsg = null; awaitingReply = false;
+    if (shouldAutoDraw) { turnDiagramSent = true; autoGenerateDiagram(promptToDraw); }
+  }
 }
 
 /* ====================================================== conversation UI */
@@ -972,12 +1293,34 @@ async function sendUserText(text) {
   try {
     if (!conn.geminiReady) { await ensureOut().catch(() => {}); await connectGemini(); }
   } catch { return; }
+  turnDiagramSent = false;
+  lastTurnPrompt = text;
   appendText('user', text); lastRole = null; currentMsg = null;
   awaitingReply = true; awaitingSince = Date.now();
   wsSend({ type: 'text', text });
 }
 
-el.composer.onsubmit = (e) => { e.preventDefault(); const t = el.textInput.value; el.textInput.value = ''; sendUserText(t); };
+function resizeInput() {
+  el.textInput.style.height = 'auto';
+  const max = 150;
+  const next = Math.min(el.textInput.scrollHeight, max);
+  el.textInput.style.height = next + 'px';
+  el.textInput.style.overflowY = el.textInput.scrollHeight > max ? 'auto' : 'hidden';
+}
+el.textInput.addEventListener('input', resizeInput);
+el.textInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    el.composer.requestSubmit();
+  }
+});
+el.composer.onsubmit = (e) => {
+  e.preventDefault();
+  const t = el.textInput.value;
+  el.textInput.value = '';
+  resizeInput();
+  sendUserText(t);
+};
 
 /* ====================================================== Mermaid diagrams */
 let mermaidLib = null, mermaidPromise = null, diagCounter = 0;
@@ -1045,8 +1388,10 @@ function addDiagramCard({ title, code, source, replace }) {
   clearEmpty();
   const stick = nearBottom();
   const card = document.createElement('div'); card.className = 'diagram-card';
-  card.dataset.code = code; card.dataset.title = title || 'Diagram';
+  card.dataset.code = code; card.dataset.title = title || 'Diagram'; card._zoom = 1;
   card.innerHTML = `<div class="diagram-head"><strong></strong><span class="tag"></span>
+    <button data-a="zoom-out" title="Decrease size" aria-label="Decrease diagram size"><span data-icon="minus"></span></button>
+    <button data-a="zoom-in" title="Increase size" aria-label="Increase diagram size"><span data-icon="plus"></span></button>
     <button data-a="copy" title="Copy code"><span data-icon="copy"></span></button>
     <button data-a="svg" title="Download SVG"><span data-icon="download"></span></button>
     <button data-a="full" title="Fullscreen"><span data-icon="maximize"></span></button>
@@ -1064,13 +1409,28 @@ function addDiagramCard({ title, code, source, replace }) {
   return card;
 }
 
+function applyDiagramZoom(card) {
+  const svg = $('.diagram-body svg', card);
+  if (!svg) return;
+  const z = card._zoom || 1;
+  svg.removeAttribute('height');
+  if (z === 1) {
+    svg.style.maxWidth = '';
+    svg.style.width = '';
+  } else {
+    svg.style.maxWidth = 'none';
+    svg.style.width = Math.round(z * 100) + '%';
+  }
+  svg.style.height = 'auto';
+}
+
 async function fillDiagram(card, attempt) {
   const body = $('.diagram-body', card);
   body.innerHTML = '<div class="skeleton">Rendering…</div>';
   const code = card.dataset.code;
   try {
     body.innerHTML = await renderMermaid(code);
-    $('svg', body)?.removeAttribute('height');
+    applyDiagramZoom(card);
   } catch (err) {
     const msg = String(err?.message || err).split('\n').slice(0, 6).join('\n');
     log('warn', 'Mermaid render failed:', msg);
@@ -1094,16 +1454,34 @@ function showDiagramFail(card, message) {
   const box = document.createElement('div'); box.className = 'diagram-error';
   const p = document.createElement('p'); p.textContent = message;
   const pre = document.createElement('pre'); pre.textContent = card.dataset.code;
-  const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Try again';
-  b.onclick = () => fillDiagram(card, 0);
-  const b2 = document.createElement('button'); b2.className = 'btn'; b2.style.marginLeft = '.5rem'; b2.textContent = 'Ask Gemini to redraw';
-  b2.onclick = () => diagramAction(card, 'redo');
-  box.append(p, pre, b, b2); body.appendChild(box);
+  box.append(p, pre); body.appendChild(box);
 }
+
+let diagZoom = 1;
+function applyDialogZoom() {
+  el.diagZoomReset.textContent = Math.round(diagZoom * 100) + '%';
+  const fullSvg = $('svg', el.diagDialogBody);
+  if (!fullSvg) return;
+  fullSvg.removeAttribute('height');
+  if (diagZoom === 1) {
+    fullSvg.style.maxWidth = '100%';
+    fullSvg.style.width = '100%';
+  } else {
+    fullSvg.style.maxWidth = 'none';
+    fullSvg.style.width = Math.round(diagZoom * 100) + '%';
+  }
+  fullSvg.style.height = 'auto';
+}
+el.diagZoomOut.onclick = () => { diagZoom = clamp(diagZoom - 0.2, 0.4, 3); applyDialogZoom(); };
+el.diagZoomIn.onclick = () => { diagZoom = clamp(diagZoom + 0.2, 0.4, 3); applyDialogZoom(); };
+el.diagZoomReset.onclick = () => { diagZoom = 1; applyDialogZoom(); };
 
 async function diagramAction(card, action) {
   const code = card.dataset.code, title = card.dataset.title;
-  if (action === 'copy') {
+  if (action === 'zoom-in' || action === 'zoom-out') {
+    card._zoom = clamp((card._zoom || 1) + (action === 'zoom-in' ? 0.2 : -0.2), 0.4, 2.6);
+    applyDiagramZoom(card);
+  } else if (action === 'copy') {
     try { await navigator.clipboard.writeText(code); }
     catch { const t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch {} t.remove(); }
     notify({ level: 'success', key: 'copy', title: 'Mermaid code copied', timeout: 1500 });
@@ -1115,9 +1493,24 @@ async function diagramAction(card, action) {
     download(blob, (title || 'diagram').replace(/[^\w-]+/g, '_') + '.svg');
   } else if (action === 'full') {
     const svg = $('svg', card);
-    if (!svg) return;
-    el.diagDialogTitle.textContent = title; el.diagDialogBody.innerHTML = ''; el.diagDialogBody.appendChild(svg.cloneNode(true));
-    try { el.diagDialog.showModal(); } catch { notify({ level: 'warn', title: 'Fullscreen is not supported here.' }); }
+    if (!svg && !code) return;
+    diagZoom = 1;
+    el.diagZoomReset.textContent = '100%';
+    el.diagDialogTitle.textContent = title;
+    el.diagDialogBody.innerHTML = '<div class="skeleton">Rendering…</div>';
+    try { el.diagDialog.showModal(); } catch { notify({ level: 'warn', title: 'Fullscreen is not supported here.' }); return; }
+    try {
+      el.diagDialogBody.innerHTML = await renderMermaid(code);
+      applyDialogZoom();
+    } catch {
+      if (svg) {
+        el.diagDialogBody.innerHTML = '';
+        el.diagDialogBody.appendChild(svg.cloneNode(true));
+        applyDialogZoom();
+      } else {
+        el.diagDialogBody.textContent = 'Could not render diagram.';
+      }
+    }
   } else if (action === 'redo') {
     const ph = placeholderCard();
     card.after(ph);
@@ -1136,27 +1529,21 @@ function placeholderCard() {
   return d;
 }
 
-// "Draw" button: reliable fallback that doesn't depend on Gemini calling the tool.
+// Automatic diagram generation when explaining concepts (fallback if live tool wasn't called).
 let drawing = false;
-async function drawThis() {
+async function autoGenerateDiagram(topic) {
   if (drawing) return;
-  const typed = el.textInput.value.trim();
-  if (!typed && history.filter((h) => h.role !== 'diagram').length === 0) {
-    return notify({ level: 'info', key: 'draw', title: 'Type a topic first', help: 'e.g. "how DNS works", then press Draw. Or talk to Gemini first and press Draw to visualise the conversation.' });
-  }
-  drawing = true; el.drawBtn.disabled = true;
+  drawing = true;
   clearEmpty();
   const ph = placeholderCard(); el.transcript.appendChild(ph); scrollDown();
   try {
-    const d = await fetchDiagram({ topic: typed, context: diagramContext() });
-    el.textInput.value = '';
+    const d = await fetchDiagram({ topic, context: diagramContext() });
     addDiagramCard({ title: d.title, code: d.code, source: 'drawn', replace: ph });
   } catch (e) {
     ph.remove();
-    notify({ level: 'error', key: 'draw', title: e.message || 'Could not draw the diagram.', help: e.hint, detail: e.detail, actions: [{ label: 'Retry', onClick: drawThis }] });
-  } finally { drawing = false; el.drawBtn.disabled = false; }
+    log('warn', 'Auto diagram failed:', e?.message || e);
+  } finally { drawing = false; }
 }
-el.drawBtn.onclick = drawThis;
 
 function rerenderAllDiagrams() { $$('.diagram-card[data-code]', el.transcript).forEach((c) => fillDiagram(c, 1)); }
 
@@ -1178,22 +1565,27 @@ el.clearBtn.onclick = () => { history.length = 0; lastRole = null; currentMsg = 
 
 /* ====================================================== controls */
 function updateControls() {
-  const connected = conn.state === 'connected';
   const busy = conn.state === 'connecting';
   el.talkBtn.classList.toggle('live', micActive);
   el.talkBtn.disabled = busy;
   setIcon(el.talkIcon, micActive ? 'square' : 'mic');
-  el.talkCap.textContent = micActive ? 'Stop' : 'Start';
-  el.talkBtn.setAttribute('aria-label', micActive ? 'Stop microphone' : 'Start talking');
-  el.muteBtn.disabled = !micActive;
-  el.muteBtn.classList.toggle('on', muted);
-  setIcon(el.muteIcon, muted ? 'mic-off' : 'mic');
-  el.muteCap.textContent = muted ? 'Unmute' : 'Mute';
-  el.stopPlayBtn.disabled = !connected;
-  el.pttBtn.disabled = !micActive;
-  el.pttBtn.classList.toggle('held', pttHeld);
-  el.pttBtn.textContent = pttHeld ? 'Listening… release to send' : 'Hold to talk (or hold Space)';
+  el.talkBtn.setAttribute('aria-label', micActive ? 'Stop conversation' : 'Start talking');
+  el.talkBtn.title = micActive ? 'Stop voice conversation' : 'Start voice conversation';
+  el.silenceBtn.classList.toggle('muted-ai', aiMuted);
+  setIcon(el.silenceIcon, aiMuted ? 'volume-x' : 'volume');
+  el.silenceLbl.textContent = aiMuted ? 'Muted' : 'Silence';
+  el.silenceBtn.title = aiMuted ? 'Unmute AI voice' : 'Silence AI voice';
+  el.silenceBtn.setAttribute('aria-label', aiMuted ? 'Unmute AI voice' : 'Silence AI voice');
 }
+
+function toggleSilence() {
+  aiMuted = !aiMuted;
+  store.set('aiMuted', aiMuted);
+  if (outGain) outGain.gain.value = aiMuted ? 0 : 1;
+  if (aiMuted) stopPlayback();
+  updateControls();
+}
+el.silenceBtn.onclick = toggleSilence;
 
 async function startTalking() {
   if (micActive) { stopMic(); return; }
@@ -1211,129 +1603,34 @@ async function startTalking() {
 }
 
 el.talkBtn.onclick = startTalking;
-el.endBtn.onclick = userDisconnect;
-el.muteBtn.onclick = toggleMute;
 function toggleMute() { if (!micActive) return; muted = !muted; if (muted) wsSend({ type: 'audioEnd' }); updateControls(); }
-el.stopPlayBtn.onclick = stopPlayback; // speaking over Gemini also interrupts it on the server side
-
-// push-to-talk
-function pttDown() { if (!micActive || !opts.ptt || pttHeld) return; pttHeld = true; updateControls(); }
-function pttUp() { if (!pttHeld) return; pttHeld = false; wsSend({ type: 'audioEnd' }); updateControls(); }
-el.pttBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); el.pttBtn.setPointerCapture?.(e.pointerId); pttDown(); });
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => el.pttBtn.addEventListener(ev, pttUp));
 
 // keyboard shortcuts
 const typing = (t) => /^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName) || t?.isContentEditable;
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { if (el.settings.classList.contains('open')) closeSettings(); else stopPlayback(); return; }
+  if (e.key === 'Escape') {
+    if (el.settings.classList.contains('open') || el.logModal.classList.contains('open')) closeAllModals();
+    else stopPlayback();
+    return;
+  }
   if (e.code === 'Space' && !typing(e.target) && !e.ctrlKey && !e.metaKey) {
     e.preventDefault();
     if (e.repeat) return;
-    if (opts.ptt) pttDown(); else toggleMute();
+    toggleMute();
   }
-});
-window.addEventListener('keyup', (e) => {
-  if (e.code === 'Space' && !typing(e.target)) { e.preventDefault(); if (opts.ptt) pttUp(); }
 });
 
 // settings buttons
 el.reqMicBtn.onclick = requestMic;
 el.spkBtn.onclick = testSpeaker;
-el.refreshDevBtn.onclick = refreshDevices;
 el.clearLogBtn.onclick = () => { el.log.innerHTML = ''; };
 el.connectBtn.onclick = async () => {
   if (conn.state === 'connected') { await reconnectWithNewSettings(); } else { try { await connectGemini(); } catch {} }
-  if (window.matchMedia('(max-width: 959px)').matches) closeSettings();
+  closeAllModals();
 };
 el.disconnectBtn.onclick = userDisconnect;
 
-/* ====================================================== Siri-style voice wave */
-(() => {
-  const NS = 'http://www.w3.org/2000/svg';
-  const W = 600, H = 200, N = 72;
-  const layers = [
-    { g: 'gA', freq: 1.0, speed: 1.0, amp: 1.00, w: 3.2, o: 1.0 },
-    { g: 'gB', freq: 1.5, speed: -1.3, amp: 0.80, w: 2.6, o: 0.85 },
-    { g: 'gC', freq: 1.9, speed: 1.7, amp: 0.65, w: 2.2, o: 0.75 },
-    { g: 'gA', freq: 2.5, speed: -0.9, amp: 0.50, w: 1.8, o: 0.6 },
-    { g: 'gB', freq: 0.7, speed: 0.6, amp: 0.90, w: 1.6, o: 0.5 },
-    { g: 'gC', freq: 3.1, speed: -2.0, amp: 0.35, w: 1.2, o: 0.4 },
-  ];
-  layers.forEach((L) => {
-    const p = document.createElementNS(NS, 'path');
-    p.setAttribute('stroke', `url(#${L.g})`); p.setAttribute('stroke-width', L.w); p.setAttribute('opacity', L.o);
-    el.waveMain.appendChild(p); L.node = p;
-  });
-  const LABELS = { offline: 'Not connected', connecting: 'Connecting…', ready: 'Ready — tap the mic to talk', listening: 'Listening…', thinking: 'Thinking…', speaking: 'Gemini is speaking', muted: 'Mic muted' };
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const micBuf = new Float32Array(512), outBuf = new Float32Array(512);
-  const rms = (an, buf) => { if (!an) return 0; an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; return Math.sqrt(s / buf.length); };
-
-  function currentState() {
-    if (conn.state === 'connecting' || conn.state === 'reconnecting') return 'connecting';
-    if (conn.state !== 'connected') return 'offline';
-    if (isSpeaking()) return 'speaking';
-    if (awaitingReply) { if (Date.now() - awaitingSince > 30000) awaitingReply = false; else return 'thinking'; }
-    if (micActive && muted) return 'muted';
-    if (micActive) return 'listening';
-    return 'ready';
-  }
-
-  let amp = 0.03, t = 0, last = performance.now(), shown = '';
-  function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    t += dt * (reduce ? 0.4 : 1);
-    const st = currentState();
-    if (st !== shown) { shown = st; el.stage.dataset.state = st; el.stateLabel.textContent = LABELS[st]; }
-
-    let target;
-    switch (st) {
-      case 'speaking': target = 0.12 + Math.min(1, rms(outAnalyser, outBuf) * 5) * 0.88; break;
-      case 'listening': target = (opts.ptt && !pttHeld) ? 0.04 : 0.07 + Math.min(1, rms(micAnalyser, micBuf) * 9) * 0.9; break;
-      case 'thinking': target = 0.22 + 0.08 * Math.sin(t * 5); break;
-      case 'connecting': target = 0.1 + 0.05 * Math.sin(t * 4); break;
-      case 'muted': target = 0.03; break;
-      case 'ready': target = 0.06; break;
-      default: target = 0.025;
-    }
-    amp += (target - amp) * (1 - Math.exp(-(target > amp ? 18 : 6) * dt));
-    const A = amp + ((st === 'ready' || st === 'offline') ? 0.02 * (0.5 + 0.5 * Math.sin(t * 1.6)) : 0);
-
-    layers.forEach((L, i) => {
-      let d = '';
-      const phase = t * L.speed * 2 + i * 1.3;
-      const wob = 0.7 + 0.3 * Math.sin(t * 0.9 + i * 2.1);
-      for (let k = 0; k <= N; k++) {
-        const u = k / N;
-        const env = Math.pow(Math.sin(Math.PI * u), 2);
-        const y = H / 2 + Math.sin(u * Math.PI * 2 * L.freq + phase) * (H * 0.45 * A * L.amp) * env * wob;
-        d += (k ? 'L' : 'M') + (u * W).toFixed(1) + ',' + y.toFixed(1);
-      }
-      L.node.setAttribute('d', d);
-    });
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-})();
-
-/* ====================================================== PWA install + service worker */
-let deferredPrompt = null;
-const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-if (!standalone && isIOS) el.installBtn.hidden = false;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; if (!standalone) el.installBtn.hidden = false; });
-window.addEventListener('appinstalled', () => { el.installBtn.hidden = true; deferredPrompt = null; notify({ level: 'success', title: 'App installed 🎉' }); });
-el.installBtn.onclick = async () => {
-  if (deferredPrompt) {
-    deferredPrompt.prompt();
-    try { await deferredPrompt.userChoice; } catch {}
-    deferredPrompt = null; el.installBtn.hidden = true;
-  } else if (isIOS) {
-    notify({ level: 'info', key: 'ios', title: 'Install on iPhone / iPad', help: 'Tap the Share button in Safari, then "Add to Home Screen".', timeout: 12000 });
-  } else {
-    notify({ level: 'info', key: 'inst', title: 'Install from your browser menu', help: 'Open the browser menu and choose "Install app" or "Add to Home screen".', timeout: 8000 });
-  }
-};
+/* ====================================================== service worker */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js').then(() => log('info', 'Service worker ready')).catch((e) => log('warn', 'Service worker failed:', e.message));
 }
@@ -1345,13 +1642,12 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   renderConn();
   checkEnvironment();
   watchMicPermission();
-  el.modelInput.value = store.get('model', '') || '';
   try {
     const cfg = await (await fetch('/config')).json();
-    el.modelInput.placeholder = cfg.model;
-    if (!el.modelInput.value) el.modelInput.value = cfg.model;
+    if (!cfg.hasServerKey) {
+      notify({ level: 'error', key: 'apikey', title: 'GEMINI_API_KEY not set', help: 'Add GEMINI_API_KEY to your .env file and restart the server.' });
+    }
   } catch {
-    el.modelInput.placeholder = 'gemini-2.5-flash-native-audio-preview-12-2025';
     notify({ level: 'warn', key: 'server', title: 'Cannot reach the local server.', help: 'Make sure "npm start" is running, then reload this page.', actions: [{ label: 'Reload', onClick: () => location.reload() }] });
   }
   if (!navigator.onLine) setConn('nointernet');
