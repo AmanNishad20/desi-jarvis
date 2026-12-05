@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gemini Live</title>
+<meta name="theme-color" content="#f4f5fb">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gemini Live">
+<script>
+  // Apply saved theme before first paint (no flash).
+  (function () {
+    try {
+      var m = JSON.parse(localStorage.getItem('gl:theme') || '"auto"');
+      var d = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = d ? 'dark' : 'light';
+    } catch (e) {}
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f4f5fb; --card: #ffffff; --card2: #f7f8fd; --text: #151826; --muted: #667085;
+    --border: #e4e7ef; --accent: #6366f1; --accent2: #ec4899; --accent-text: #ffffff;
+    --ok: #16a34a; --warn: #d97706; --bad: #dc2626;
+    --ok-bg: #dcfce7; --warn-bg: #fef3c7; --bad-bg: #fee2e2; --idle-bg: #eef0f6;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
+    --radius: 18px;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b0d14; --card: #131722; --card2: #181d2b; --text: #e8eaf2; --muted: #8b93a7;
+    --border: #262c3d; --accent: #818cf8; --accent2: #f472b6; --accent-text: #0b0d14;
+    --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
+    --ok-bg: #12301d; --warn-bg: #352a0a; --bad-bg: #3a1616; --idle-bg: #1d2232;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; overscroll-behavior: none;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [data-icon] svg { width: 1.25em; height: 1.25em; display: block; }
+
+  .app {
+    height: 100dvh; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  /* ---------- header ---------- */
+  .top { display: flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border-bottom: 1px solid var(--border); background: var(--card); }
+  .brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.05rem; margin-right: auto; }
+  .brand img { width: 28px; height: 28px; border-radius: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .7rem; border-radius: 999px; background: var(--idle-bg); font-size: .8rem; font-weight: 600; white-space: nowrap; }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .chip[data-s="connected"] .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); }
+  .chip[data-s="connecting"] .dot, .chip[data-s="reconnecting"] .dot { background: var(--warn); animation: blink 1s infinite; }
+  .chip[data-s="offline"] .dot, .chip[data-s="nointernet"] .dot { background: var(--bad); }
+  @keyframes blink { 50% { opacity: .3; } }
+  .icon-btn { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--border); background: var(--card); border-radius: 10px; padding: .45rem .6rem; }
+  .icon-btn:hover:not(:disabled) { background: var(--card2); }
+
+  /* ---------- layout ---------- */
+  .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(340px, 430px) 1fr; gap: 1rem; padding: 1rem; }
+  .left { display: flex; flex-direction: column; gap: 1rem; min-height: 0; overflow-y: auto; padding-right: 2px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+  /* ---------- stage (voice wave) ---------- */
+  .stage {
+    --w1: #94a3b8; --w2: #cbd5e1; --w3: #94a3b8;
+    color: #e8eaf2; padding: 1rem 1rem 1.1rem; text-align: center; border: 0;
+    background: radial-gradient(120% 90% at 50% 0%, #20254a 0%, #0f1222 55%, #0a0c16 100%);
+  }
+  .stage[data-state="ready"]     { --w1: #38bdf8; --w2: #818cf8; --w3: #c084fc; }
+  .stage[data-state="listening"] { --w1: #22d3ee; --w2: #6366f1; --w3: #a78bfa; }
+  .stage[data-state="thinking"]  { --w1: #fbbf24; --w2: #f472b6; --w3: #a78bfa; }
+  .stage[data-state="speaking"]  { --w1: #f472b6; --w2: #fb923c; --w3: #8b5cf6; }
+  .stage[data-state="connecting"]{ --w1: #fbbf24; --w2: #94a3b8; --w3: #fbbf24; }
+  .stage[data-state="muted"]     { --w1: #64748b; --w2: #94a3b8; --w3: #64748b; }
+  .wave-wrap { aspect-ratio: 3 / 1; width: 100%; }
+  #wave { width: 100%; height: 100%; display: block; overflow: visible; }
+  #wave stop { transition: stop-color .8s ease; }
+  #wave .s1 { stop-color: var(--w1); } #wave .s2 { stop-color: var(--w2); } #wave .s3 { stop-color: var(--w3); }
+  #waveMain path { fill: none; stroke-linecap: round; mix-blend-mode: screen; }
+  .state-label { min-height: 1.5em; font-weight: 600; letter-spacing: .02em; margin: .2rem 0 .9rem; }
+  .controls { display: flex; justify-content: center; align-items: flex-end; gap: 1.4rem; }
+  .ctl { display: flex; flex-direction: column; align-items: center; gap: .35rem; font-size: .72rem; color: #aab1c8; }
+  .round { display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08); color: #fff; width: 48px; height: 48px; transition: transform .1s, background .2s; }
+  .round:hover:not(:disabled) { background: rgba(255,255,255,.16); }
+  .round:active:not(:disabled) { transform: scale(.94); }
+  .round.lg { width: 76px; height: 76px; border: 0; background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 8px 28px rgba(99,102,241,.5); position: relative; }
+  .round.lg [data-icon] svg { width: 1.9em; height: 1.9em; }
+  .round.lg.live { background: linear-gradient(135deg, #ef4444, #f97316); box-shadow: 0 8px 28px rgba(239,68,68,.45); }
+  .round.lg.live::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid rgba(239,68,68,.55); animation: ring 1.6s ease-out infinite; }
+  @keyframes ring { from { transform: scale(.92); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+  .round.on { background: rgba(239,68,68,.35); border-color: rgba(239,68,68,.7); }
+  .ptt { margin-top: 1rem; width: 100%; padding: .9rem; border-radius: 14px; border: 1px dashed rgba(255,255,255,.3); background: rgba(255,255,255,.06); color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .ptt.held { background: rgba(34,211,238,.25); border-style: solid; }
+  .linkish { margin-top: .8rem; background: none; border: 0; color: #aab1c8; font-size: .8rem; text-decoration: underline; }
+  .stage .hint { color: #8a92ad; font-size: .75rem; margin-top: .6rem; }
+
+  /* ---------- settings ---------- */
+  #settings { padding: 1rem; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
+  .sheet-head h2 { margin: 0; font-size: 1.05rem; }
+  .sec { padding: .8rem 0; border-top: 1px solid var(--border); }
+  .sec:first-of-type { border-top: 0; }
+  .sec h3 { margin: 0 0 .6rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .6rem; }
+  .row > .grow { flex: 1; }
+  label.fld { display: block; font-size: .8rem; color: var(--muted); margin-bottom: .6rem; }
+  label.fld > * { margin-top: .25rem; }
+  input[type=text], input:not([type]), select, textarea { width: 100%; padding: .55rem .65rem; border: 1px solid var(--border); border-radius: 10px; background: var(--card2); }
+  textarea { resize: vertical; }
+  .btn { padding: .55rem .9rem; border-radius: 10px; border: 1px solid var(--border); background: var(--card2); display: inline-flex; gap: .4rem; align-items: center; }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: 0; }
+  .btn:hover:not(:disabled) { filter: brightness(.96); }
+  .badge { display: inline-block; padding: .12rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 600; background: var(--idle-bg); color: var(--muted); }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); } .badge.bad { background: var(--bad-bg); color: var(--bad); } .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .sw { display: flex; gap: .6rem; align-items: flex-start; margin-bottom: .55rem; font-size: .9rem; }
+  .sw input { width: 1.1rem; height: 1.1rem; margin-top: .15rem; accent-color: var(--accent); }
+  .sw small { display: block; color: var(--muted); font-size: .76rem; }
+  .small { font-size: .78rem; color: var(--muted); }
+  #log { font: .74rem/1.4 ui-monospace, Menlo, monospace; max-height: 180px; overflow-y: auto; background: var(--card2); padding: .5rem; border-radius: 8px; white-space: pre-wrap; word-break: break-word; }
+  #log .e { color: var(--bad); } #log .w { color: var(--warn); }
+  details summary { cursor: pointer; font-weight: 600; margin-bottom: .5rem; }
+  #backdrop { display: none; }
+  #closeSettings { display: none; }
+
+  /* ---------- chat ---------- */
+  .chat { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .chat-head { display: flex; align-items: center; justify-content: space-between; padding: .7rem 1rem; border-bottom: 1px solid var(--border); font-weight: 700; }
+  .chat-head .tools { display: flex; gap: .4rem; }
+  #transcript { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; scroll-behavior: smooth; }
+  #transcript > * { flex-shrink: 0; }
+  .msg { display: flex; flex-direction: column; max-width: 88%; animation: pop .18s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.model { align-self: flex-start; }
+  .bubble { padding: .6rem .85rem; border-radius: 16px; white-space: pre-wrap; word-break: break-word; }
+  .msg.user .bubble { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border-bottom-right-radius: 5px; }
+  .msg.model .bubble { background: var(--card2); border: 1px solid var(--border); border-bottom-left-radius: 5px; }
+  .msg time { font-size: .68rem; color: var(--muted); margin: .15rem .4rem 0; }
+  .sysnote { align-self: center; font-size: .76rem; color: var(--muted); background: var(--idle-bg); padding: .15rem .7rem; border-radius: 999px; }
+  .empty { margin: auto; text-align: center; color: var(--muted); max-width: 440px; }
+  .empty h3 { color: var(--text); margin: 0 0 .3rem; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: .9rem; }
+  .chips button { border: 1px solid var(--border); background: var(--card2); border-radius: 999px; padding: .4rem .8rem; font-size: .82rem; }
+  .chips button:hover { border-color: var(--accent); }
+  .composer { display: flex; gap: .5rem; padding: .7rem; border-top: 1px solid var(--border); background: var(--card); }
+  .composer input { flex: 1; border-radius: 999px; padding: .65rem 1rem; }
+  .composer .icon-btn { border-radius: 999px; padding: .6rem .75rem; }
+  .composer .icon-btn.send { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: 0; }
+
+  /* ---------- diagrams ---------- */
+  .diagram-card { align-self: stretch; border: 1px solid var(--border); border-radius: 14px; background: var(--card2); overflow: hidden; animation: pop .2s ease-out; }
+  .diagram-head { display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; border-bottom: 1px solid var(--border); }
+  .diagram-head strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .diagram-head .tag { font-size: .68rem; padding: .05rem .45rem; border-radius: 999px; background: var(--idle-bg); color: var(--muted); }
+  .diagram-head button { border: 0; background: none; padding: .3rem; border-radius: 8px; color: var(--muted); display: inline-flex; }
+  .diagram-head button:hover { background: var(--idle-bg); color: var(--text); }
+  .diagram-body { padding: .75rem; overflow: auto; text-align: center; max-height: 70vh; }
+  .diagram-body svg { max-width: 100%; height: auto; }
+  .skeleton { height: 110px; border-radius: 10px; background: linear-gradient(90deg, var(--idle-bg) 25%, var(--card) 50%, var(--idle-bg) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; display: grid; place-items: center; color: var(--muted); font-size: .85rem; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .diagram-error { text-align: left; font-size: .85rem; }
+  .diagram-error pre { background: var(--card); border: 1px solid var(--border); padding: .6rem; border-radius: 8px; overflow: auto; max-height: 220px; font-size: .75rem; }
+
+  dialog { border: 1px solid var(--border); border-radius: 16px; background: var(--card); color: var(--text); padding: 0; width: min(96vw, 1100px); max-height: 92dvh; }
+  dialog::backdrop { background: rgba(0,0,0,.55); }
+  .dlg-head { display: flex; justify-content: space-between; align-items: center; padding: .6rem .9rem; border-bottom: 1px solid var(--border); font-weight: 700; }
+  #diagDialogBody { padding: 1rem; overflow: auto; max-height: calc(92dvh - 60px); text-align: center; }
+  #diagDialogBody svg { max-width: none; width: 100%; height: auto; }
+
+  /* ---------- toasts ---------- */
+  #toasts { position: fixed; z-index: 100; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: .5rem; width: min(380px, calc(100vw - 2rem)); pointer-events: none; padding-bottom: env(safe-area-inset-bottom); }
+  .toast { pointer-events: auto; display: flex; gap: .6rem; padding: .7rem .8rem; border-radius: 14px; background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--accent); box-shadow: var(--shadow); animation: pop .2s ease-out; }
+  .toast.success { border-left-color: var(--ok); } .toast.warn { border-left-color: var(--warn); } .toast.error { border-left-color: var(--bad); }
+  .toast .t-body { flex: 1; min-width: 0; }
+  .toast strong { display: block; }
+  .toast p { margin: .15rem 0 0; font-size: .85rem; color: var(--muted); }
+  .toast small { display: block; margin-top: .3rem; font-size: .72rem; color: var(--muted); opacity: .8; word-break: break-word; }
+  .toast .acts { display: flex; gap: .4rem; margin-top: .5rem; flex-wrap: wrap; }
+  .toast .acts button { padding: .3rem .7rem; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); font-size: .8rem; }
+  .toast .x { border: 0; background: none; color: var(--muted); align-self: flex-start; padding: .1rem; }
+
+  /* ---------- phone / tablet ---------- */
+  @media (max-width: 959px) {
+    .layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); padding: .5rem; gap: .5rem; }
+    .left { overflow: visible; }
+    .stage { padding: .6rem .8rem .8rem; }
+    .wave-wrap { aspect-ratio: 4 / 1; }
+    .state-label { margin-bottom: .5rem; }
+    .stage .hint { display: none; }
+    .round.lg { width: 64px; height: 64px; }
+    .round { width: 44px; height: 44px; }
+    .brand span.t { display: none; }
+    #settings { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; max-height: 88dvh; overflow-y: auto; border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform .25s ease; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+    #settings.open { transform: none; }
+    #closeSettings { display: inline-flex; }
+    #backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.5); }
+    #backdrop.show { display: block; }
+    .msg { max-width: 94%; }
+    #toasts { left: .5rem; right: .5rem; width: auto; bottom: .5rem; }
+    .btn-lbl { display: none; }
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    .wave-wrap { aspect-ratio: 8 / 1; } .state-label { display: none; } .round.lg { width: 52px; height: 52px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><img src="/icons/icon-192.png" alt=""><span class="t">Gemini Live</span></div>
+    <span class="chip" id="connChip" data-s="offline"><span class="dot"></span><span id="connText">Not connected</span></span>
+    <button class="icon-btn" id="installBtn" hidden title="Install app"><span data-icon="download"></span><span class="btn-lbl">Install</span></button>
+    <button class="icon-btn" id="themeBtn" title="Theme"><span id="themeIcon" data-icon="monitor"></span></button>
+    <button class="icon-btn" id="settingsBtn" title="Settings"><span data-icon="sliders"></span><span class="btn-lbl">Settings</span></button>
+  </header>
+
+  <div class="layout">
+    <div class="left">
+      <section class="stage card" id="stage" data-state="offline">
+        <div class="wave-wrap">
+          <svg id="wave" viewBox="0 0 600 200" role="img" aria-label="Voice activity animation">
+            <defs>
+              <linearGradient id="gA" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0"><stop offset="0" class="s1"/><stop offset=".5" class="s2"/><stop offset="1" class="s3"/></linearGradient>
+              <linearGradient id="gB" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0"><stop offset="0" class="s3"/><stop offset=".5" class="s1"/><stop offset="1" class="s2"/></linearGradient>
+              <linearGradient id="gC" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0"><stop offset="0" class="s2"/><stop offset=".5" class="s3"/><stop offset="1" class="s1"/></linearGradient>
+              <filter id="glow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+            </defs>
+            <g id="waveMain"></g>
+            <use href="#waveMain" filter="url(#glow)" opacity=".7"/>
+          </svg>
+        </div>
+        <div class="state-label" id="stateLabel" aria-live="polite">Not connected</div>
+        <div class="controls">
+          <div class="ctl"><button class="round" id="muteBtn" disabled aria-label="Mute microphone"><span id="muteIcon" data-icon="mic"></span></button><span id="muteCap">Mute</span></div>
+          <div class="ctl"><button class="round lg" id="talkBtn" aria-label="Start talking"><span id="talkIcon" data-icon="mic"></span></button><span id="talkCap">Start</span></div>
+          <div class="ctl"><button class="round" id="stopPlayBtn" disabled aria-label="Stop playback"><span data-icon="volume-x"></span></button><span>Silence</span></div>
+        </div>
+        <button class="ptt" id="pttBtn" hidden>Hold to talk (or hold Space)</button>
+        <button class="linkish" id="endBtn" hidden>End session</button>
+        <div class="hint">Space = mute · Esc = stop playback · use headphones to avoid echo</div>
+      </section>
+
+      <div id="backdrop"></div>
+      <aside class="card" id="settings" aria-label="Settings">
+        <div class="sheet-head"><h2>Settings</h2><button class="icon-btn" id="closeSettings" aria-label="Close"><span data-icon="x"></span></button></div>
+
+        <div class="sec">
+          <h3>Permissions &amp; devices</h3>
+          <div class="row"><span class="small">Mic</span><span id="micPerm" class="badge">unknown</span><span class="small">Speaker</span><span id="spkState" class="badge">off</span><span class="small">Secure</span><span id="secureState" class="badge">…</span></div>
+          <div class="row">
+            <button class="btn primary" id="reqMicBtn"><span data-icon="mic"></span>Request microphone</button>
+            <button class="btn" id="spkBtn"><span data-icon="volume"></span>Test speaker</button>
+          </div>
+          <label class="fld">Input device
+            <select id="micSelect"><option value="">Default microphone</option></select>
+          </label>
+          <button class="btn" id="refreshDevBtn"><span data-icon="refresh"></span>Refresh devices</button>
+        </div>
+
+        <div class="sec">
+          <h3>Gemini</h3>
+          <label class="fld">Model ID<input id="modelInput" type="text" placeholder="loading…" autocomplete="off" spellcheck="false"></label>
+          <label class="fld">Voice
+            <select id="voiceSelect">
+              <option value="">Model default</option>
+              <option>Puck</option><option>Charon</option><option>Kore</option><option>Fenrir</option>
+              <option>Aoede</option><option>Leda</option><option>Orus</option><option>Zephyr</option>
+            </select>
+          </label>
+          <label class="fld">System instruction (optional)
+            <textarea id="sysInput" rows="2" placeholder="e.g. You are a friendly tutor. Keep answers short."></textarea>
+          </label>
+          <label class="sw"><input type="checkbox" id="optDiagrams"><span>Auto diagrams<small>Gemini can draw diagrams while explaining (tool call).</small></span></label>
+          <label class="sw"><input type="checkbox" id="optSearch"><span>Google Search grounding<small>Lets Gemini look things up on Google for recent facts.</small></span></label>
+          <label class="sw"><input type="checkbox" id="optPtt"><span>Push-to-talk<small>Mic only sends while you hold the button or Space.</small></span></label>
+          <label class="sw"><input type="checkbox" id="optReconnect"><span>Auto-reconnect<small>Resumes the session automatically if the connection drops.</small></span></label>
+          <div class="row">
+            <button class="btn primary" id="connectBtn">Connect</button>
+            <button class="btn" id="disconnectBtn" disabled>Disconnect</button>
+          </div>
+          <div class="small">Changes apply the next time you connect (press Reconnect).</div>
+        </div>
+
+        <div class="sec">
+          <details>
+            <summary>Debug log</summary>
+            <div class="row"><button class="btn" id="clearLogBtn">Clear log</button></div>
+            <div id="log"></div>
+          </details>
+        </div>
+      </aside>
+    </div>
+
+    <section class="chat card">
+      <div class="chat-head">
+        <span>Conversation</span>
+        <div class="tools">
+          <button class="icon-btn" id="downloadBtn" title="Download transcript"><span data-icon="download"></span></button>
+          <button class="icon-btn" id="clearBtn" title="Clear conversation"><span data-icon="trash"></span></button>
+        </div>
+      </div>
+      <div id="transcript"></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <button type="button" class="icon-btn" id="drawBtn" title="Draw a diagram of this topic"><span data-icon="pen"></span><span class="btn-lbl">Draw</span></button>
+        <input id="textInput" type="text" placeholder="Type a message or a topic…" enterkeyhint="send">
+        <button type="submit" class="icon-btn send" id="sendBtn" title="Send"><span data-icon="send"></span></button>
+      </form>
+    </section>
+  </div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+<dialog id="diagDialog"><div class="dlg-head"><span id="diagDialogTitle">Diagram</span><button class="icon-btn" id="diagDialogClose" aria-label="Close"><span data-icon="x"></span></button></div><div id="diagDialogBody"></div></dialog>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const AC = window.AudioContext || window.webkitAudioContext;
+const MAX_ATTEMPTS = 8;
+const MERMAID_VERSION = '11.4.1';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ====================================================== storage (never throws) */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('gl:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('gl:' + k, JSON.stringify(v)); } catch {} },
+};
+
+/* ====================================================== icons */
+const ICONS = {
+  mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>',
+  'mic-off': '<line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>',
+  square: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  'volume-x': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>',
+  volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>',
+  sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+  moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+  sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5 0V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2"/>',
+  send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  maximize: '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>',
+  refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+  x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+};
+const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+const setIcon = (node, name) => { node.dataset.icon = name; node.innerHTML = icon(name); };
+$$('[data-icon]').forEach((n) => { n.innerHTML = icon(n.dataset.icon); });
+
+/* ====================================================== element refs */
+const el = {};
+['connChip','connText','installBtn','themeBtn','themeIcon','settingsBtn','stage','wave','waveMain','stateLabel',
+ 'muteBtn','muteIcon','muteCap','talkBtn','talkIcon','talkCap','stopPlayBtn','pttBtn','endBtn','backdrop','settings','closeSettings',
+ 'micPerm','spkState','secureState','reqMicBtn','spkBtn','refreshDevBtn','micSelect','modelInput','voiceSelect','sysInput',
+ 'optDiagrams','optSearch','optPtt','optReconnect','connectBtn','disconnectBtn','log','clearLogBtn',
+ 'transcript','composer','textInput','sendBtn','drawBtn','downloadBtn','clearBtn','toasts','diagDialog','diagDialogBody','diagDialogTitle','diagDialogClose',
+].forEach((id) => { el[id] = document.getElementById(id); });
+
+/* ====================================================== logging + notifications */
+function log(level, ...parts) {
+  const line = document.createElement('div');
+  if (level === 'error') line.className = 'e'; else if (level === 'warn') line.className = 'w';
+  line.textContent = `[${new Date().toLocaleTimeString()}] ` + parts.map((p) => (typeof p === 'string' ? p : (() => { try { return JSON.stringify(p); } catch { return String(p); } })())).join(' ');
+  el.log.appendChild(line);
+  while (el.log.childNodes.length > 300) el.log.removeChild(el.log.firstChild);
+  el.log.scrollTop = el.log.scrollHeight;
+  (console[level] || console.log)(...parts);
+}
+
+function notify({ level = 'info', title = '', help = '', detail = '', actions = [], key = null, timeout = null }) {
+  if (key) $(`.toast[data-key="${key}"]`, el.toasts)?.remove();
+  const t = document.createElement('div');
+  t.className = 'toast ' + level;
+  if (key) t.dataset.key = key;
+  const body = document.createElement('div'); body.className = 't-body';
+  const s = document.createElement('strong'); s.textContent = title; body.appendChild(s);
+  if (help) { const p = document.createElement('p'); p.textContent = help; body.appendChild(p); }
+  if (detail) { const d = document.createElement('small'); d.textContent = detail; body.appendChild(d); }
+  if (actions.length) {
+    const a = document.createElement('div'); a.className = 'acts';
+    actions.forEach((ac) => {
+      const b = document.createElement('button'); b.textContent = ac.label;
+      b.onclick = () => { t.remove(); ac.onClick?.(); };
+      a.appendChild(b);
+    });
+    body.appendChild(a);
+  }
+  const x = document.createElement('button'); x.className = 'x'; x.setAttribute('aria-label', 'Dismiss'); x.innerHTML = icon('x');
+  x.firstChild.style.cssText = 'width:16px;height:16px';
+  x.onclick = () => t.remove();
+  t.append(body, x);
+  el.toasts.appendChild(t);
+  while (el.toasts.children.length > 4) el.toasts.firstChild.remove();
+  const ms = timeout ?? ({ info: 4000, success: 3500, warn: 9000, error: 0 }[level]);
+  if (ms) setTimeout(() => t.remove(), ms);
+  if (level === 'error' || level === 'warn') log(level, title, help, detail);
+  return t;
+}
+
+window.addEventListener('error', (e) => {
+  if (e.target && e.target !== window) return;
+  notify({ level: 'error', key: 'js', title: 'Unexpected error', help: 'The app caught a problem. If audio stops, press Settings → Reconnect.', detail: e.message });
+});
+window.addEventListener('unhandledrejection', (e) => {
+  const m = String(e.reason?.message || e.reason || '');
+  log('warn', 'Unhandled rejection:', m);
+  if (/AbortError|The play\(\) request/i.test(m)) return;
+  notify({ level: 'warn', key: 'rej', title: 'Something failed in the background', detail: m.slice(0, 200) });
+});
+
+/* ====================================================== settings state */
+const opts = {
+  diagrams: store.get('diagrams', true),
+  search: store.get('search', false),
+  ptt: store.get('ptt', false),
+  autoReconnect: store.get('autoReconnect', true),
+};
+el.optDiagrams.checked = opts.diagrams;
+el.optSearch.checked = opts.search;
+el.optPtt.checked = opts.ptt;
+el.optReconnect.checked = opts.autoReconnect;
+el.voiceSelect.value = store.get('voice', '');
+el.sysInput.value = store.get('sys', '');
+el.pttBtn.hidden = !opts.ptt;
+
+el.optDiagrams.onchange = () => { opts.diagrams = el.optDiagrams.checked; store.set('diagrams', opts.diagrams); };
+el.optSearch.onchange = () => { opts.search = el.optSearch.checked; store.set('search', opts.search); };
+el.optReconnect.onchange = () => { opts.autoReconnect = el.optReconnect.checked; store.set('autoReconnect', opts.autoReconnect); };
+el.optPtt.onchange = () => { opts.ptt = el.optPtt.checked; store.set('ptt', opts.ptt); el.pttBtn.hidden = !opts.ptt; updateControls(); };
+el.voiceSelect.onchange = () => store.set('voice', el.voiceSelect.value);
+el.sysInput.onchange = () => store.set('sys', el.sysInput.value);
+el.modelInput.onchange = () => store.set('model', el.modelInput.value.trim());
+
+/* ====================================================== theme */
+const THEMES = ['auto', 'light', 'dark'];
+let themeMode = store.get('theme', 'auto');
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+function isDark() { return themeMode === 'dark' || (themeMode === 'auto' && darkMQ.matches); }
+function applyTheme() {
+  document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = isDark() ? '#0b0d14' : '#f4f5fb';
+  setIcon(el.themeIcon, { auto: 'monitor', light: 'sun', dark: 'moon' }[themeMode]);
+  el.themeBtn.title = `Theme: ${themeMode} (click to change)`;
+  if (mermaidLib) { initMermaid(); rerenderAllDiagrams(); }
+}
+el.themeBtn.onclick = () => {
+  themeMode = THEMES[(THEMES.indexOf(themeMode) + 1) % THEMES.length];
+  store.set('theme', themeMode); applyTheme();
+  notify({ level: 'info', key: 'theme', title: `Theme: ${themeMode}`, timeout: 1500 });
+};
+darkMQ.addEventListener?.('change', () => { if (themeMode === 'auto') applyTheme(); });
+
+/* ====================================================== settings sheet (phone) / panel (desktop) */
+function openSettings() { el.settings.classList.add('open'); el.backdrop.classList.add('show'); if (matchMedia('(min-width: 960px)').matches) el.settings.scrollIntoView({ behavior: 'smooth' }); }
+function closeSettings() { el.settings.classList.remove('open'); el.backdrop.classList.remove('show'); }
+el.settingsBtn.onclick = () => (el.settings.classList.contains('open') ? closeSettings() : openSettings());
+el.closeSettings.onclick = closeSettings;
+el.backdrop.onclick = closeSettings;
+
+/* ====================================================== environment checks */
+function micApiAvailable() { return window.isSecureContext && !!navigator.mediaDevices?.getUserMedia; }
+function checkEnvironment() {
+  const ok = micApiAvailable();
+  setBadge(el.secureState, ok ? 'yes' : 'NO', ok ? 'ok' : 'bad');
+  const missing = [];
+  if (!window.WebSocket) missing.push('WebSocket');
+  if (!AC) missing.push('Web Audio');
+  else if (!('audioWorklet' in AC.prototype)) missing.push('AudioWorklet');
+  if (missing.length) notify({ level: 'error', key: 'support', title: 'This browser is missing features: ' + missing.join(', '), help: 'Use a recent Chrome, Edge, Firefox or Safari.' });
+  if (!ok) notify({ level: 'warn', key: 'secure', title: 'Microphone unavailable on this address.', help: 'Browsers only allow the mic on https:// or http://localhost. You can still chat by typing. On a phone, use an HTTPS tunnel.' });
+  return ok;
+}
+function setBadge(node, text, kind = '') { node.textContent = text; node.className = 'badge ' + kind; }
+
+function explainMediaError(e) {
+  const name = e?.name || 'Error';
+  const map = {
+    NotAllowedError: ['Microphone permission was denied.', 'Click the lock icon in the address bar, set Microphone to Allow, then press "Request microphone" again. Also check your OS privacy settings. You can still chat by typing.'],
+    PermissionDeniedError: ['Microphone permission was denied.', 'Allow the microphone for this site in your browser settings.'],
+    NotFoundError: ['No microphone found.', 'Plug in or enable a microphone, then press "Refresh devices". You can still chat by typing.'],
+    DevicesNotFoundError: ['No microphone found.', 'Plug in or enable a microphone, then press "Refresh devices".'],
+    NotReadableError: ['The microphone is busy or unavailable.', 'Another app or browser tab may be using it. Close it and try again.'],
+    OverconstrainedError: ['The selected microphone is not available.', 'Choose "Default microphone" or refresh the device list.'],
+    SecurityError: ['Microphone blocked by browser security policy.', 'Open the page via http://localhost:3000 or https.'],
+    AbortError: ['The audio engine failed to start.', 'Check that /audio-processor.js loads (Network tab), then try again.'],
+    TypeError: ['Audio is not supported here.', 'Use a recent browser over localhost or https.'],
+  };
+  const [title, help] = map[name] || ['Audio error: ' + name, 'See the debug log for details.'];
+  return { title, help, detail: `${name}: ${e?.message || ''}` };
+}
+
+/* ====================================================== permissions + devices */
+async function watchMicPermission() {
+  if (!navigator.permissions?.query) { setBadge(el.micPerm, 'unknown'); return; }
+  try {
+    const p = await navigator.permissions.query({ name: 'microphone' });
+    const paint = () => {
+      const m = { granted: ['granted', 'ok'], denied: ['blocked', 'bad'], prompt: ['not asked', 'warn'] }[p.state] || [p.state, ''];
+      setBadge(el.micPerm, m[0], m[1]);
+      if (p.state === 'granted') refreshDevices();
+    };
+    p.onchange = paint; paint();
+  } catch { setBadge(el.micPerm, 'unknown'); }
+}
+
+async function refreshDevices() {
+  try {
+    if (!navigator.mediaDevices?.enumerateDevices) return;
+    const mics = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+    const prev = el.micSelect.value;
+    el.micSelect.innerHTML = '<option value="">Default microphone</option>';
+    mics.forEach((d, i) => {
+      const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || `Microphone ${i + 1}`;
+      el.micSelect.appendChild(o);
+    });
+    if (Array.from(el.micSelect.options).some((o) => o.value === prev)) el.micSelect.value = prev;
+    log('info', `Found ${mics.length} microphone(s)`);
+  } catch (e) { log('warn', 'enumerateDevices failed', e?.message); }
+}
+navigator.mediaDevices?.addEventListener?.('devicechange', refreshDevices);
+
+async function requestMic() {
+  if (!micApiAvailable()) return checkEnvironment();
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+    s.getTracks().forEach((t) => t.stop());
+    setBadge(el.micPerm, 'granted', 'ok');
+    await refreshDevices();
+    notify({ level: 'success', key: 'mic', title: 'Microphone access granted' });
+    return true;
+  } catch (e) {
+    setBadge(el.micPerm, 'blocked', 'bad');
+    notify({ level: 'error', key: 'mic', ...explainMediaError(e), actions: [{ label: 'Try again', onClick: requestMic }] });
+    return false;
+  }
+}
+
+/* ====================================================== audio output */
+let outCtx = null, outGain = null, outAnalyser = null;
+let nextPlayTime = 0;
+const activeSources = new Set();
+
+async function ensureOut() {
+  if (!AC) throw new Error('Web Audio is not supported');
+  if (!outCtx || outCtx.state === 'closed') {
+    try { outCtx = new AC({ sampleRate: 24000 }); } catch { outCtx = new AC(); }
+    outGain = outCtx.createGain();
+    outGain.gain.value = 1;
+    outAnalyser = outCtx.createAnalyser(); outAnalyser.fftSize = 512;
+    outGain.connect(outCtx.destination);
+    outGain.connect(outAnalyser);
+  }
+  if (outCtx.state !== 'running') { try { await outCtx.resume(); } catch {} }
+  const ok = outCtx.state === 'running';
+  setBadge(el.spkState, ok ? 'on' : outCtx.state, ok ? 'ok' : 'warn');
+  return ok;
+}
+
+async function testSpeaker() {
+  try {
+    if (!(await ensureOut())) throw new Error('Audio is still suspended');
+    const osc = outCtx.createOscillator(), g = outCtx.createGain();
+    g.gain.value = 0.15; osc.frequency.value = 660;
+    osc.connect(g).connect(outGain); osc.start(); osc.stop(outCtx.currentTime + 0.35);
+  } catch (e) {
+    notify({ level: 'error', key: 'spk', title: 'Could not start audio playback.', help: 'Click anywhere on the page and try again. Check your system volume and output device.', detail: String(e?.message || e) });
+  }
+}
+
+// Browsers keep audio suspended until a gesture; resume on the first interaction.
+['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { if (outCtx && outCtx.state === 'suspended') ensureOut(); }, { passive: true }));
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    outCtx?.state === 'suspended' && ensureOut();
+    if (conn.wantConnected && conn.state !== 'connected' && !conn.connectingPromise) reconnectSoon(0);
+  }
+});
+
+async function playPcm(b64, mime) {
+  try {
+    if (!(await ensureOut())) {
+      notify({ level: 'warn', key: 'autoplay', title: 'Sound is blocked by the browser.', help: 'Tap the button to enable audio.', actions: [{ label: 'Enable sound', onClick: ensureOut }], timeout: 15000 });
+      return;
+    }
+    const rate = parseInt(/rate=(\d+)/.exec(mime || '')?.[1] || '24000', 10);
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const pcm = new Int16Array(bytes.buffer, 0, Math.floor(bytes.length / 2));
+    const f32 = new Float32Array(pcm.length);
+    for (let i = 0; i < pcm.length; i++) f32[i] = pcm[i] / 32768;
+    const buf = outCtx.createBuffer(1, f32.length, rate);
+    buf.copyToChannel(f32, 0);
+    const src = outCtx.createBufferSource();
+    src.buffer = buf; src.connect(outGain);
+    const startAt = Math.max(outCtx.currentTime + 0.03, nextPlayTime);
+    src.start(startAt);
+    nextPlayTime = startAt + buf.duration;
+    activeSources.add(src);
+    src.onended = () => activeSources.delete(src);
+  } catch (e) {
+    log('error', 'playPcm failed', e?.message);
+    notify({ level: 'warn', key: 'play', title: 'Could not play a piece of Gemini\'s audio.', detail: String(e?.message || e) });
+  }
+}
+function stopPlayback() {
+  for (const s of activeSources) { try { s.stop(); } catch {} }
+  activeSources.clear(); nextPlayTime = 0;
+}
+const isSpeaking = () => activeSources.size > 0;
+
+/* ====================================================== microphone capture */
+let inCtx = null, micStream = null, micSource = null, workletNode = null, silentGain = null, micAnalyser = null;
+let micActive = false, muted = false, pttHeld = false;
+
+function toBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const canSendAudio = () => conn.geminiReady && !muted && (!opts.ptt || pttHeld);
+
+async function startMic() {
+  if (micActive) return true;
+  if (!micApiAvailable()) { checkEnvironment(); return false; }
+  try {
+    await ensureOut();
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        deviceId: el.micSelect.value ? { exact: el.micSelect.value } : undefined,
+        channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true,
+      },
+    });
+    setBadge(el.micPerm, 'granted', 'ok');
+    refreshDevices();
+
+    inCtx = new AC();
+    await inCtx.resume();
+    if (!inCtx.audioWorklet) throw Object.assign(new Error('AudioWorklet is not supported in this browser'), { name: 'TypeError' });
+    try { await inCtx.audioWorklet.addModule('/audio-processor.js'); }
+    catch (e) { throw Object.assign(new Error('Could not load /audio-processor.js: ' + e.message), { name: 'AbortError' }); }
+
+    micSource = inCtx.createMediaStreamSource(micStream);
+    micAnalyser = inCtx.createAnalyser(); micAnalyser.fftSize = 512;
+    workletNode = new AudioWorkletNode(inCtx, 'pcm-capture-processor');
+    workletNode.port.onmessage = (e) => { if (canSendAudio()) wsSend({ type: 'audio', data: toBase64(e.data.pcm) }); };
+    silentGain = inCtx.createGain(); silentGain.gain.value = 0;
+    micSource.connect(micAnalyser);
+    micSource.connect(workletNode).connect(silentGain).connect(inCtx.destination);
+
+    micStream.getAudioTracks()[0].onended = () => {
+      notify({ level: 'error', key: 'micEnded', title: 'Microphone disconnected.', help: 'The device was unplugged or access was revoked.', actions: [{ label: 'Restart mic', onClick: startMic }] });
+      stopMic();
+    };
+    micActive = true;
+    updateControls();
+    log('info', 'Mic started:', micStream.getAudioTracks()[0].label);
+    return true;
+  } catch (e) {
+    const x = explainMediaError(e);
+    stopMic();
+    if (e?.name === 'NotAllowedError') setBadge(el.micPerm, 'blocked', 'bad');
+    notify({ level: 'error', key: 'mic', ...x, actions: [{ label: 'Try again', onClick: startMic }] });
+    return false;
+  }
+}
+
+function stopMic() {
+  const was = micActive;
+  micActive = false; pttHeld = false;
+  try { workletNode?.disconnect(); micSource?.disconnect(); silentGain?.disconnect(); } catch {}
+  micStream?.getTracks().forEach((t) => { t.onended = null; t.stop(); });
+  inCtx?.close().catch(() => {});
+  micStream = micSource = workletNode = silentGain = micAnalyser = inCtx = null;
+  if (was && conn.geminiReady) wsSend({ type: 'audioEnd' });
+  updateControls();
+}
+
+/* ====================================================== connection manager */
+const conn = {
+  ws: null, state: 'offline', geminiReady: false, wantConnected: false, everReady: false,
+  pending: null, connectingPromise: null, resumeHandle: null, attempts: 0, timer: null, retryAt: 0, userClosing: false,
+};
+let countdownTimer = null;
+
+function setConn(state) { conn.state = state; renderConn(); }
+function renderConn() {
+  const s = conn.state;
+  el.connChip.dataset.s = s;
+  let txt = { offline: 'Not connected', connecting: 'Connecting…', connected: 'Connected', nointernet: 'No internet' }[s];
+  if (s === 'reconnecting') {
+    const secs = Math.max(0, Math.ceil((conn.retryAt - Date.now()) / 1000));
+    txt = conn.timer ? `Reconnecting in ${secs}s (${conn.attempts}/${MAX_ATTEMPTS})` : 'Reconnecting…';
+    if (!countdownTimer) countdownTimer = setInterval(renderConn, 500);
+  } else if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+  el.connText.textContent = txt;
+  el.connectBtn.textContent = s === 'connected' ? 'Reconnect' : 'Connect';
+  el.connectBtn.disabled = s === 'connecting';
+  el.disconnectBtn.disabled = s === 'offline' || s === 'nointernet';
+  el.endBtn.hidden = !conn.wantConnected;
+  updateControls();
+}
+
+function wsOpen() { return conn.ws && conn.ws.readyState === WebSocket.OPEN; }
+function wsSend(obj) { if (wsOpen()) conn.ws.send(JSON.stringify(obj)); }
+
+function openWs() {
+  return new Promise((resolve, reject) => {
+    if (wsOpen()) return resolve();
+    if (conn.ws && conn.ws.readyState === WebSocket.CONNECTING) {
+      conn.ws.addEventListener('open', () => resolve(), { once: true });
+      conn.ws.addEventListener('error', () => reject(new Error('WebSocket failed')), { once: true });
+      return;
+    }
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+    conn.ws = ws;
+    ws.onopen = () => { log('info', 'WebSocket open'); resolve(); };
+    ws.onerror = () => reject(new Error('Cannot reach the local server'));
+    ws.onclose = () => {
+      log('warn', 'WebSocket closed');
+      conn.geminiReady = false;
+      failPending(new Error('Connection to the local server was lost'));
+      if (conn.ws === ws) conn.ws = null;
+      if (conn.userClosing) return;
+      if (conn.wantConnected && opts.autoReconnect) scheduleReconnect('socket closed');
+      else if (conn.wantConnected) { handleDisconnectedUi(); }
+      else setConn(navigator.onLine ? 'offline' : 'nointernet');
+    };
+    ws.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch { return log('error', 'Bad JSON from server'); }
+      handleServerMessage(m);
+    };
+  });
+}
+
+function failPending(err) {
+  if (!conn.pending) return;
+  const p = conn.pending; conn.pending = null; clearTimeout(p.timer); p.reject(err);
+}
+
+function currentSettings(auto) {
+  return {
+    type: 'connect',
+    model: el.modelInput.value.trim(),
+    voice: el.voiceSelect.value,
+    systemInstruction: el.sysInput.value,
+    diagrams: opts.diagrams,
+    search: opts.search,
+    resumeHandle: auto ? conn.resumeHandle : null,
+  };
+}
+
+async function connectGemini({ auto = false } = {}) {
+  if (conn.connectingPromise) return conn.connectingPromise;
+  conn.wantConnected = true; conn.userClosing = false;
+  const p = (async () => {
+    setConn(auto ? 'reconnecting' : 'connecting');
+    try { await openWs(); }
+    catch (e) {
+      const err = Object.assign(e, { kind: 'server' });
+      throw err;
+    }
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => failPending(Object.assign(new Error('Timed out connecting to Gemini.'), { kind: 'timeout' })), 25000);
+      conn.pending = { resolve, reject, timer };
+      wsSend(currentSettings(auto));
+    });
+  })();
+  conn.connectingPromise = p;
+  try { await p; }
+  catch (e) {
+    if (!conn.everReady || !opts.autoReconnect) { conn.wantConnected = false; setConn(navigator.onLine ? 'offline' : 'nointernet'); }
+    if (e.kind === 'server' && !e.notified) {
+      notify({ level: 'error', key: 'server', title: 'Cannot reach the local server.', help: 'Is "npm start" still running? Check the terminal for errors.', actions: [{ label: 'Retry', onClick: () => connectGemini().catch(() => {}) }] });
+    } else if (e.kind === 'timeout') {
+      notify({ level: 'error', key: 'timeout', title: e.message, help: 'Check your internet connection and try again.', actions: [{ label: 'Retry', onClick: () => connectGemini().catch(() => {}) }] });
+    }
+    throw e;
+  } finally { conn.connectingPromise = null; }
+}
+
+function handleDisconnectedUi() {
+  conn.geminiReady = false; conn.wantConnected = false;
+  awaitingReply = false; stopPlayback(); stopMic();
+  setConn(navigator.onLine ? 'offline' : 'nointernet');
+}
+
+function cancelReconnect() { clearTimeout(conn.timer); conn.timer = null; }
+
+function scheduleReconnect(reason) {
+  if (!conn.wantConnected || !opts.autoReconnect || conn.timer || conn.connectingPromise) return;
+  if (conn.attempts >= MAX_ATTEMPTS) return giveUp();
+  conn.attempts++;
+  const delay = Math.min(15000, 800 * 2 ** (conn.attempts - 1)) + Math.random() * 400;
+  conn.retryAt = Date.now() + delay;
+  log('warn', `Reconnect #${conn.attempts} in ${Math.round(delay)}ms (${reason})`);
+  setConn('reconnecting');
+  conn.timer = setTimeout(() => { conn.timer = null; tryReconnect(); }, delay);
+}
+function reconnectSoon(ms) { cancelReconnect(); if (!conn.wantConnected) return; conn.timer = setTimeout(() => { conn.timer = null; tryReconnect(); }, ms); }
+
+async function tryReconnect() {
+  if (!conn.wantConnected) return;
+  if (!navigator.onLine) { setConn('nointernet'); return; }
+  try {
+    await connectGemini({ auto: true });
+    conn.attempts = 0;
+    notify({ level: 'success', key: 'reconnected', title: 'Reconnected', help: conn.resumeHandle ? 'Your session was resumed.' : '' });
+  } catch (e) {
+    log('warn', 'Reconnect failed:', e?.message);
+    if (conn.wantConnected) scheduleReconnect('retry failed');
+  }
+}
+
+function giveUp() {
+  conn.wantConnected = false; cancelReconnect(); conn.geminiReady = false;
+  handleDisconnectedUi();
+  notify({ level: 'error', key: 'giveup', title: 'Could not reconnect.', help: `Tried ${MAX_ATTEMPTS} times. Check the server and your internet connection.`, actions: [{ label: 'Try again', onClick: () => { conn.attempts = 0; connectGemini().catch(() => {}); } }] });
+  conn.attempts = 0;
+}
+
+function userDisconnect() {
+  conn.wantConnected = false; conn.userClosing = true; conn.resumeHandle = null; conn.attempts = 0; conn.everReady = false;
+  cancelReconnect(); failPending(new Error('Disconnected'));
+  wsSend({ type: 'disconnect' });
+  handleDisconnectedUi();
+}
+
+async function reconnectWithNewSettings() {
+  conn.userClosing = true; conn.resumeHandle = null; conn.geminiReady = false;
+  wsSend({ type: 'disconnect' });
+  await new Promise((r) => setTimeout(r, 200));
+  try { await connectGemini(); } catch {}
+}
+
+window.addEventListener('offline', () => { setConn('nointernet'); notify({ level: 'warn', key: 'net', title: 'You are offline.', help: conn.wantConnected ? 'We will reconnect automatically when the internet is back.' : '' }); });
+window.addEventListener('online', () => {
+  notify({ level: 'success', key: 'net', title: 'Back online' });
+  if (conn.wantConnected && !conn.geminiReady) { cancelReconnect(); conn.attempts = 0; reconnectSoon(300); }
+  else setConn(conn.geminiReady ? 'connected' : 'offline');
+});
+
+/* ====================================================== messages from server */
+let awaitingReply = false, awaitingSince = 0;
+
+function handleServerMessage(m) {
+  switch (m.type) {
+    case 'ready':
+      conn.geminiReady = true; conn.everReady = true; conn.attempts = 0; conn.userClosing = false;
+      if (conn.pending) { const p = conn.pending; conn.pending = null; clearTimeout(p.timer); p.resolve(); }
+      setConn('connected');
+      sysNote(`Connected · ${m.model}`);
+      log('info', 'Gemini ready', m.model);
+      break;
+    case 'gemini': handleGemini(m.msg); break;
+    case 'diagram': addDiagramCard({ title: m.title, code: m.code, source: 'live' }); break;
+    case 'warning': notify({ level: 'warn', key: 'warn', title: 'Heads up', help: m.message }); break;
+    case 'error': {
+      const fatal = ['auth', 'model', 'quota', 'badrequest'].includes(m.kind);
+      const err = Object.assign(new Error(m.message), { kind: m.kind, notified: true });
+      const hadPending = !!conn.pending;
+      failPending(err);
+      notify({ level: m.nonFatal ? 'warn' : 'error', key: 'gemini', title: m.message || 'Gemini error', help: m.hint, detail: m.detail,
+        actions: m.nonFatal || fatal ? (fatal ? [{ label: 'Open settings', onClick: openSettings }] : []) : [{ label: 'Retry', onClick: () => connectGemini().catch(() => {}) }] });
+      if (m.nonFatal) break;
+      conn.geminiReady = false;
+      if (fatal) { conn.wantConnected = false; cancelReconnect(); handleDisconnectedUi(); }
+      else if (conn.wantConnected && conn.everReady && opts.autoReconnect && !hadPending) scheduleReconnect('gemini error');
+      break;
+    }
+    case 'closed': {
+      conn.geminiReady = false;
+      awaitingReply = false;
+      if (conn.userClosing || m.code === 1000 && /user/i.test(m.reason || '')) break;
+      log('warn', 'Gemini session closed', m.code, m.reason);
+      if (conn.wantConnected && opts.autoReconnect) {
+        notify({ level: 'warn', key: 'closed', title: 'Session ended — reconnecting…', help: m.reason || (m.code ? `Code ${m.code}` : ''), timeout: 4000 });
+        scheduleReconnect('session closed');
+      } else {
+        notify({ level: 'warn', key: 'closed', title: 'Session closed.', help: m.reason || `Code ${m.code || 'n/a'}`, actions: [{ label: 'Reconnect', onClick: () => connectGemini().catch(() => {}) }] });
+        handleDisconnectedUi();
+      }
+      break;
+    }
+  }
+}
+
+function handleGemini(msg) {
+  if (msg.sessionResumptionUpdate?.newHandle && msg.sessionResumptionUpdate.resumable !== false) conn.resumeHandle = msg.sessionResumptionUpdate.newHandle;
+  if (msg.goAway) log('warn', 'Server will close the session soon', msg.goAway);
+  const sc = msg.serverContent;
+  if (!sc) return;
+  if (sc.modelTurn?.parts) {
+    for (const p of sc.modelTurn.parts) {
+      if (p.inlineData?.data) { awaitingReply = false; playPcm(p.inlineData.data, p.inlineData.mimeType); }
+    }
+  }
+  if (sc.inputTranscription?.text) { appendText('user', sc.inputTranscription.text); awaitingReply = true; awaitingSince = Date.now(); }
+  if (sc.outputTranscription?.text) { awaitingReply = false; appendText('model', sc.outputTranscription.text); }
+  if (sc.interrupted) { stopPlayback(); awaitingReply = false; }
+  if (sc.turnComplete) { lastRole = null; currentMsg = null; awaitingReply = false; }
+}
+
+/* ====================================================== conversation UI */
+const history = [];
+let lastRole = null, currentMsg = null;
+const timeStr = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const nearBottom = () => el.transcript.scrollHeight - el.transcript.scrollTop - el.transcript.clientHeight < 120;
+const scrollDown = () => { el.transcript.scrollTop = el.transcript.scrollHeight; };
+
+const SUGGESTIONS = ['Explain how HTTPS works', 'Show the water cycle as a diagram', 'Compare SQL and NoSQL databases', 'Explain how a neural network learns'];
+function renderEmpty() {
+  el.transcript.innerHTML = '';
+  const d = document.createElement('div'); d.className = 'empty';
+  d.innerHTML = '<h3>Say hello 👋</h3><div>Press the mic and talk, or type below. Ask Gemini to explain a concept and it can draw a diagram for you.</div><div class="chips"></div>';
+  SUGGESTIONS.forEach((t) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+    b.onclick = () => sendUserText(t);
+    d.querySelector('.chips').appendChild(b);
+  });
+  el.transcript.appendChild(d);
+}
+function clearEmpty() { $('.empty', el.transcript)?.remove(); }
+
+function appendText(role, text) {
+  clearEmpty();
+  const stick = nearBottom();
+  if (role !== lastRole || !currentMsg) {
+    const wrap = document.createElement('div'); wrap.className = 'msg ' + role;
+    const bubble = document.createElement('div'); bubble.className = 'bubble';
+    const t = document.createElement('time'); t.textContent = timeStr();
+    wrap.append(bubble, t); el.transcript.appendChild(wrap);
+    currentMsg = { bubble, entry: { role, text: '', ts: Date.now() } };
+    history.push(currentMsg.entry);
+    lastRole = role;
+  }
+  currentMsg.bubble.textContent += text;
+  currentMsg.entry.text += text;
+  if (stick) scrollDown();
+}
+function sysNote(text) {
+  clearEmpty();
+  const d = document.createElement('div'); d.className = 'sysnote'; d.textContent = text;
+  el.transcript.appendChild(d); lastRole = null; currentMsg = null; scrollDown();
+}
+
+async function sendUserText(text) {
+  text = (text || '').trim();
+  if (!text) return;
+  try {
+    if (!conn.geminiReady) { await ensureOut().catch(() => {}); await connectGemini(); }
+  } catch { return; }
+  appendText('user', text); lastRole = null; currentMsg = null;
+  awaitingReply = true; awaitingSince = Date.now();
+  wsSend({ type: 'text', text });
+}
+
+el.composer.onsubmit = (e) => { e.preventDefault(); const t = el.textInput.value; el.textInput.value = ''; sendUserText(t); };
+
+/* ====================================================== Mermaid diagrams */
+let mermaidLib = null, mermaidPromise = null, diagCounter = 0;
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.async = true; s.onload = resolve; s.onerror = () => reject(new Error('failed: ' + src));
+    document.head.appendChild(s);
+  });
+}
+function initMermaid() {
+  mermaidLib.initialize({
+    startOnLoad: false, securityLevel: 'strict', theme: isDark() ? 'dark' : 'default',
+    fontFamily: 'Inter, system-ui, sans-serif', htmlLabels: false, flowchart: { htmlLabels: false, useMaxWidth: true },
+  });
+}
+function loadMermaid() {
+  if (mermaidLib) return Promise.resolve(mermaidLib);
+  if (mermaidPromise) return mermaidPromise;
+  const sources = [
+    `https://cdn.jsdelivr.net/npm/mermaid@${MERMAID_VERSION}/dist/mermaid.min.js`,
+    `https://cdnjs.cloudflare.com/ajax/libs/mermaid/${MERMAID_VERSION}/mermaid.min.js`,
+    '/vendor/mermaid.min.js',
+  ];
+  mermaidPromise = (async () => {
+    for (const src of sources) {
+      try { await loadScript(src); if (window.mermaid) { mermaidLib = window.mermaid; initMermaid(); return mermaidLib; } }
+      catch (e) { log('warn', 'Mermaid source failed:', src); }
+    }
+    throw Object.assign(new Error('The diagram engine could not be loaded (offline?).'), { code: 'MERMAID_LOAD' });
+  })();
+  mermaidPromise.catch(() => { mermaidPromise = null; });
+  return mermaidPromise;
+}
+
+async function renderMermaid(code) {
+  const m = await loadMermaid();
+  const id = 'mmd' + (++diagCounter);
+  try { return (await m.render(id, code)).svg; }
+  finally { document.getElementById(id)?.remove(); document.getElementById('d' + id)?.remove(); }
+}
+
+async function fetchDiagram(payload) {
+  const ctl = new AbortController();
+  const to = setTimeout(() => ctl.abort(), 45000);
+  try {
+    let res;
+    try { res = await fetch('/api/diagram', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctl.signal }); }
+    catch (e) { throw Object.assign(new Error(e.name === 'AbortError' ? 'The diagram request timed out.' : 'Cannot reach the local server.'), { hint: 'Check that the server is running and try again.' }); }
+    let data = null; try { data = await res.json(); } catch {}
+    if (!res.ok || !data || data.error) {
+      const er = data?.error || {};
+      throw Object.assign(new Error(er.message || `Diagram request failed (${res.status}).`), { hint: er.hint, detail: er.detail });
+    }
+    return data;
+  } finally { clearTimeout(to); }
+}
+
+function diagramContext() {
+  return history.slice(-12).map((h) => `${h.role === 'user' ? 'User' : 'Gemini'}: ${h.text}`).join('\n');
+}
+
+function addDiagramCard({ title, code, source, replace }) {
+  clearEmpty();
+  const stick = nearBottom();
+  const card = document.createElement('div'); card.className = 'diagram-card';
+  card.dataset.code = code; card.dataset.title = title || 'Diagram';
+  card.innerHTML = `<div class="diagram-head"><strong></strong><span class="tag"></span>
+    <button data-a="copy" title="Copy code"><span data-icon="copy"></span></button>
+    <button data-a="svg" title="Download SVG"><span data-icon="download"></span></button>
+    <button data-a="full" title="Fullscreen"><span data-icon="maximize"></span></button>
+    <button data-a="redo" title="Redraw with Gemini"><span data-icon="refresh"></span></button></div>
+    <div class="diagram-body"></div>`;
+  $('strong', card).textContent = title || 'Diagram';
+  $('.tag', card).textContent = source === 'live' ? 'live' : 'drawn';
+  $$('[data-icon]', card).forEach((n) => { n.innerHTML = icon(n.dataset.icon); });
+  $$('button', card).forEach((b) => { b.onclick = () => diagramAction(card, b.dataset.a); });
+  if (replace) replace.replaceWith(card); else el.transcript.appendChild(card);
+  lastRole = null; currentMsg = null;
+  history.push({ role: 'diagram', text: code, title: title || 'Diagram', ts: Date.now() });
+  fillDiagram(card, 0);
+  if (stick) scrollDown();
+  return card;
+}
+
+async function fillDiagram(card, attempt) {
+  const body = $('.diagram-body', card);
+  body.innerHTML = '<div class="skeleton">Rendering…</div>';
+  const code = card.dataset.code;
+  try {
+    body.innerHTML = await renderMermaid(code);
+    $('svg', body)?.removeAttribute('height');
+  } catch (err) {
+    const msg = String(err?.message || err).split('\n').slice(0, 6).join('\n');
+    log('warn', 'Mermaid render failed:', msg);
+    if (err?.code === 'MERMAID_LOAD') return showDiagramFail(card, msg + ' The diagram code is shown instead.');
+    if (attempt < 1) {
+      body.innerHTML = '<div class="skeleton">Fixing diagram syntax…</div>';
+      try {
+        const fixed = await fetchDiagram({ previousCode: code, error: msg, topic: card.dataset.title });
+        card.dataset.code = fixed.code;
+        const h = history.find((x) => x.role === 'diagram' && x.text === code); if (h) h.text = fixed.code;
+        return fillDiagram(card, attempt + 1);
+      } catch (e2) { log('warn', 'Auto-fix failed:', e2.message); }
+    }
+    showDiagramFail(card, 'This diagram could not be drawn: ' + msg.split('\n')[0]);
+  }
+}
+
+function showDiagramFail(card, message) {
+  const body = $('.diagram-body', card);
+  body.innerHTML = '';
+  const box = document.createElement('div'); box.className = 'diagram-error';
+  const p = document.createElement('p'); p.textContent = message;
+  const pre = document.createElement('pre'); pre.textContent = card.dataset.code;
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Try again';
+  b.onclick = () => fillDiagram(card, 0);
+  const b2 = document.createElement('button'); b2.className = 'btn'; b2.style.marginLeft = '.5rem'; b2.textContent = 'Ask Gemini to redraw';
+  b2.onclick = () => diagramAction(card, 'redo');
+  box.append(p, pre, b, b2); body.appendChild(box);
+}
+
+async function diagramAction(card, action) {
+  const code = card.dataset.code, title = card.dataset.title;
+  if (action === 'copy') {
+    try { await navigator.clipboard.writeText(code); }
+    catch { const t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch {} t.remove(); }
+    notify({ level: 'success', key: 'copy', title: 'Mermaid code copied', timeout: 1500 });
+  } else if (action === 'svg') {
+    const svg = $('svg', card);
+    if (!svg) return notify({ level: 'warn', title: 'Nothing to download yet.' });
+    if (!svg.getAttribute('xmlns')) svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
+    download(blob, (title || 'diagram').replace(/[^\w-]+/g, '_') + '.svg');
+  } else if (action === 'full') {
+    const svg = $('svg', card);
+    if (!svg) return;
+    el.diagDialogTitle.textContent = title; el.diagDialogBody.innerHTML = ''; el.diagDialogBody.appendChild(svg.cloneNode(true));
+    try { el.diagDialog.showModal(); } catch { notify({ level: 'warn', title: 'Fullscreen is not supported here.' }); }
+  } else if (action === 'redo') {
+    const ph = placeholderCard();
+    card.after(ph);
+    try {
+      const d = await fetchDiagram({ topic: title, context: diagramContext() });
+      addDiagramCard({ title: d.title, code: d.code, source: 'drawn', replace: ph });
+    } catch (e) { ph.remove(); notify({ level: 'error', key: 'draw', title: e.message, help: e.hint, detail: e.detail }); }
+  }
+}
+el.diagDialogClose.onclick = () => el.diagDialog.close();
+el.diagDialog.addEventListener('click', (e) => { if (e.target === el.diagDialog) el.diagDialog.close(); });
+
+function placeholderCard() {
+  const d = document.createElement('div'); d.className = 'diagram-card';
+  d.innerHTML = '<div class="diagram-body"><div class="skeleton">Drawing diagram…</div></div>';
+  return d;
+}
+
+// "Draw" button: reliable fallback that doesn't depend on Gemini calling the tool.
+let drawing = false;
+async function drawThis() {
+  if (drawing) return;
+  const typed = el.textInput.value.trim();
+  if (!typed && history.filter((h) => h.role !== 'diagram').length === 0) {
+    return notify({ level: 'info', key: 'draw', title: 'Type a topic first', help: 'e.g. "how DNS works", then press Draw. Or talk to Gemini first and press Draw to visualise the conversation.' });
+  }
+  drawing = true; el.drawBtn.disabled = true;
+  clearEmpty();
+  const ph = placeholderCard(); el.transcript.appendChild(ph); scrollDown();
+  try {
+    const d = await fetchDiagram({ topic: typed, context: diagramContext() });
+    el.textInput.value = '';
+    addDiagramCard({ title: d.title, code: d.code, source: 'drawn', replace: ph });
+  } catch (e) {
+    ph.remove();
+    notify({ level: 'error', key: 'draw', title: e.message || 'Could not draw the diagram.', help: e.hint, detail: e.detail, actions: [{ label: 'Retry', onClick: drawThis }] });
+  } finally { drawing = false; el.drawBtn.disabled = false; }
+}
+el.drawBtn.onclick = drawThis;
+
+function rerenderAllDiagrams() { $$('.diagram-card[data-code]', el.transcript).forEach((c) => fillDiagram(c, 1)); }
+
+/* ====================================================== transcript tools */
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+el.downloadBtn.onclick = () => {
+  if (!history.length) return notify({ level: 'info', title: 'Nothing to download yet.' });
+  const md = history.map((h) => {
+    const t = new Date(h.ts).toLocaleTimeString();
+    if (h.role === 'diagram') return `**Diagram: ${h.title}** (${t})\n\n\`\`\`mermaid\n${h.text}\n\`\`\``;
+    return `**${h.role === 'user' ? 'You' : 'Gemini'}** (${t}): ${h.text}`;
+  }).join('\n\n');
+  download(new Blob([md], { type: 'text/markdown' }), 'gemini-live-transcript.md');
+};
+el.clearBtn.onclick = () => { history.length = 0; lastRole = null; currentMsg = null; renderEmpty(); };
+
+/* ====================================================== controls */
+function updateControls() {
+  const connected = conn.state === 'connected';
+  const busy = conn.state === 'connecting';
+  el.talkBtn.classList.toggle('live', micActive);
+  el.talkBtn.disabled = busy;
+  setIcon(el.talkIcon, micActive ? 'square' : 'mic');
+  el.talkCap.textContent = micActive ? 'Stop' : 'Start';
+  el.talkBtn.setAttribute('aria-label', micActive ? 'Stop microphone' : 'Start talking');
+  el.muteBtn.disabled = !micActive;
+  el.muteBtn.classList.toggle('on', muted);
+  setIcon(el.muteIcon, muted ? 'mic-off' : 'mic');
+  el.muteCap.textContent = muted ? 'Unmute' : 'Mute';
+  el.stopPlayBtn.disabled = !connected;
+  el.pttBtn.disabled = !micActive;
+  el.pttBtn.classList.toggle('held', pttHeld);
+  el.pttBtn.textContent = pttHeld ? 'Listening… release to send' : 'Hold to talk (or hold Space)';
+}
+
+async function startTalking() {
+  if (micActive) { stopMic(); return; }
+  try { await ensureOut(); } catch (e) { notify({ level: 'warn', key: 'audio', title: 'Audio output unavailable', detail: String(e?.message || e) }); }
+  if (!conn.geminiReady) {
+    try { await connectGemini(); }
+    catch (e) { return; } // connectGemini already told the user what went wrong
+  }
+  if (!micApiAvailable()) {
+    notify({ level: 'warn', key: 'textonly', title: 'Connected in text-only mode.', help: 'The microphone is unavailable on this address, but you can type messages.' });
+    return;
+  }
+  const ok = await startMic();
+  if (!ok) notify({ level: 'info', key: 'textonly', title: 'Still connected — you can type instead.', timeout: 5000 });
+}
+
+el.talkBtn.onclick = startTalking;
+el.endBtn.onclick = userDisconnect;
+el.muteBtn.onclick = toggleMute;
+function toggleMute() { if (!micActive) return; muted = !muted; if (muted) wsSend({ type: 'audioEnd' }); updateControls(); }
+el.stopPlayBtn.onclick = stopPlayback; // speaking over Gemini also interrupts it on the server side
+
+// push-to-talk
+function pttDown() { if (!micActive || !opts.ptt || pttHeld) return; pttHeld = true; updateControls(); }
+function pttUp() { if (!pttHeld) return; pttHeld = false; wsSend({ type: 'audioEnd' }); updateControls(); }
+el.pttBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); el.pttBtn.setPointerCapture?.(e.pointerId); pttDown(); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => el.pttBtn.addEventListener(ev, pttUp));
+
+// keyboard shortcuts
+const typing = (t) => /^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName) || t?.isContentEditable;
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if (el.settings.classList.contains('open')) closeSettings(); else stopPlayback(); return; }
+  if (e.code === 'Space' && !typing(e.target) && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (opts.ptt) pttDown(); else toggleMute();
+  }
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space' && !typing(e.target)) { e.preventDefault(); if (opts.ptt) pttUp(); }
+});
+
+// settings buttons
+el.reqMicBtn.onclick = requestMic;
+el.spkBtn.onclick = testSpeaker;
+el.refreshDevBtn.onclick = refreshDevices;
+el.clearLogBtn.onclick = () => { el.log.innerHTML = ''; };
+el.connectBtn.onclick = async () => {
+  if (conn.state === 'connected') { await reconnectWithNewSettings(); } else { try { await connectGemini(); } catch {} }
+  if (window.matchMedia('(max-width: 959px)').matches) closeSettings();
+};
+el.disconnectBtn.onclick = userDisconnect;
+
+/* ====================================================== Siri-style voice wave */
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const W = 600, H = 200, N = 72;
+  const layers = [
+    { g: 'gA', freq: 1.0, speed: 1.0, amp: 1.00, w: 3.2, o: 1.0 },
+    { g: 'gB', freq: 1.5, speed: -1.3, amp: 0.80, w: 2.6, o: 0.85 },
+    { g: 'gC', freq: 1.9, speed: 1.7, amp: 0.65, w: 2.2, o: 0.75 },
+    { g: 'gA', freq: 2.5, speed: -0.9, amp: 0.50, w: 1.8, o: 0.6 },
+    { g: 'gB', freq: 0.7, speed: 0.6, amp: 0.90, w: 1.6, o: 0.5 },
+    { g: 'gC', freq: 3.1, speed: -2.0, amp: 0.35, w: 1.2, o: 0.4 },
+  ];
+  layers.forEach((L) => {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('stroke', `url(#${L.g})`); p.setAttribute('stroke-width', L.w); p.setAttribute('opacity', L.o);
+    el.waveMain.appendChild(p); L.node = p;
+  });
+  const LABELS = { offline: 'Not connected', connecting: 'Connecting…', ready: 'Ready — tap the mic to talk', listening: 'Listening…', thinking: 'Thinking…', speaking: 'Gemini is speaking', muted: 'Mic muted' };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const micBuf = new Float32Array(512), outBuf = new Float32Array(512);
+  const rms = (an, buf) => { if (!an) return 0; an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; return Math.sqrt(s / buf.length); };
+
+  function currentState() {
+    if (conn.state === 'connecting' || conn.state === 'reconnecting') return 'connecting';
+    if (conn.state !== 'connected') return 'offline';
+    if (isSpeaking()) return 'speaking';
+    if (awaitingReply) { if (Date.now() - awaitingSince > 30000) awaitingReply = false; else return 'thinking'; }
+    if (micActive && muted) return 'muted';
+    if (micActive) return 'listening';
+    return 'ready';
+  }
+
+  let amp = 0.03, t = 0, last = performance.now(), shown = '';
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    t += dt * (reduce ? 0.4 : 1);
+    const st = currentState();
+    if (st !== shown) { shown = st; el.stage.dataset.state = st; el.stateLabel.textContent = LABELS[st]; }
+
+    let target;
+    switch (st) {
+      case 'speaking': target = 0.12 + Math.min(1, rms(outAnalyser, outBuf) * 5) * 0.88; break;
+      case 'listening': target = (opts.ptt && !pttHeld) ? 0.04 : 0.07 + Math.min(1, rms(micAnalyser, micBuf) * 9) * 0.9; break;
+      case 'thinking': target = 0.22 + 0.08 * Math.sin(t * 5); break;
+      case 'connecting': target = 0.1 + 0.05 * Math.sin(t * 4); break;
+      case 'muted': target = 0.03; break;
+      case 'ready': target = 0.06; break;
+      default: target = 0.025;
+    }
+    amp += (target - amp) * (1 - Math.exp(-(target > amp ? 18 : 6) * dt));
+    const A = amp + ((st === 'ready' || st === 'offline') ? 0.02 * (0.5 + 0.5 * Math.sin(t * 1.6)) : 0);
+
+    layers.forEach((L, i) => {
+      let d = '';
+      const phase = t * L.speed * 2 + i * 1.3;
+      const wob = 0.7 + 0.3 * Math.sin(t * 0.9 + i * 2.1);
+      for (let k = 0; k <= N; k++) {
+        const u = k / N;
+        const env = Math.pow(Math.sin(Math.PI * u), 2);
+        const y = H / 2 + Math.sin(u * Math.PI * 2 * L.freq + phase) * (H * 0.45 * A * L.amp) * env * wob;
+        d += (k ? 'L' : 'M') + (u * W).toFixed(1) + ',' + y.toFixed(1);
+      }
+      L.node.setAttribute('d', d);
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* ====================================================== PWA install + service worker */
+let deferredPrompt = null;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (!standalone && isIOS) el.installBtn.hidden = false;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; if (!standalone) el.installBtn.hidden = false; });
+window.addEventListener('appinstalled', () => { el.installBtn.hidden = true; deferredPrompt = null; notify({ level: 'success', title: 'App installed 🎉' }); });
+el.installBtn.onclick = async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch {}
+    deferredPrompt = null; el.installBtn.hidden = true;
+  } else if (isIOS) {
+    notify({ level: 'info', key: 'ios', title: 'Install on iPhone / iPad', help: 'Tap the Share button in Safari, then "Add to Home Screen".', timeout: 12000 });
+  } else {
+    notify({ level: 'info', key: 'inst', title: 'Install from your browser menu', help: 'Open the browser menu and choose "Install app" or "Add to Home screen".', timeout: 8000 });
+  }
+};
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('/sw.js').then(() => log('info', 'Service worker ready')).catch((e) => log('warn', 'Service worker failed:', e.message));
+}
+
+/* ====================================================== init */
+(async function init() {
+  applyTheme();
+  renderEmpty();
+  renderConn();
+  checkEnvironment();
+  watchMicPermission();
+  el.modelInput.value = store.get('model', '') || '';
+  try {
+    const cfg = await (await fetch('/config')).json();
+    el.modelInput.placeholder = cfg.model;
+    if (!el.modelInput.value) el.modelInput.value = cfg.model;
+  } catch {
+    el.modelInput.placeholder = 'gemini-2.5-flash-native-audio-preview-12-2025';
+    notify({ level: 'warn', key: 'server', title: 'Cannot reach the local server.', help: 'Make sure "npm start" is running, then reload this page.', actions: [{ label: 'Reload', onClick: () => location.reload() }] });
+  }
+  if (!navigator.onLine) setConn('nointernet');
+})();
+})();
+</script>
+</body>
+</html>
