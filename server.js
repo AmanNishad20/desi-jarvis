@@ -24,7 +24,7 @@ if (!GEMINI_API_KEY) {
 function getAi(apiKey) {
   const key = (apiKey || GEMINI_API_KEY || '').trim();
   if (!key) {
-    throw Object.assign(new Error('No Gemini API key provided. Open Settings and paste your Gemini API key.'), { status: 401 });
+    throw Object.assign(new Error('GEMINI_API_KEY is not set in .env. Add it to .env and restart the server.'), { status: 401 });
   }
   return new GoogleGenAI({ apiKey: key });
 }
@@ -36,25 +36,28 @@ function friendlyError(e) {
   const s = raw.toLowerCase();
   let kind = 'unknown';
   let message = 'Something went wrong talking to Gemini.';
-  let hint = 'Check the server terminal for details, then try again.';
+  let hint = 'Check the debug log or server terminal for details, then try again.';
 
-  if (/no gemini api key|api key|api_key|unauthenticated|\b401\b|\b403\b|permission_denied|permission denied/.test(s)) {
+  if (/no gemini api key|gemini_api_key|api key|api_key|unauthenticated|\b401\b|\b403\b|permission_denied|permission denied/.test(s)) {
     kind = 'auth'; message = 'Gemini API key is missing or rejected.';
-    hint = 'Open Settings, paste a valid Gemini API key, and reconnect.';
+    hint = 'Check GEMINI_API_KEY in your .env file, make sure it is active, then restart the server.';
   } else if (/\b429\b|quota|resource_exhausted|rate limit|too many requests/.test(s)) {
     kind = 'quota'; message = 'Gemini quota or rate limit reached.';
     hint = 'Wait a minute and try again, or check your usage limits in Google AI Studio.';
-  } else if (/enotfound|econnreset|econnrefused|etimedout|fetch failed|network|socket hang up|getaddrinfo/.test(s)) {
+  } else if (/etimedout|timeout|timed out|aborted/.test(s)) {
+    kind = 'timeout'; message = 'Request to Gemini timed out.';
+    hint = 'Check your internet connection and try again.';
+  } else if (/enotfound|econnreset|econnrefused|fetch failed|network|socket hang up|getaddrinfo/.test(s)) {
     kind = 'network'; message = 'The server cannot reach Google.';
-    hint = 'Check the internet connection of the computer running the server.';
-  } else if (/\b404\b|not found|not supported|unsupported|is not found for api version|invalid model|model/.test(s)) {
-    kind = 'model'; message = 'This model ID was not found or does not support the Live API.';
-    hint = 'Open Settings and enter a Live-capable model ID your key has access to.';
+    hint = 'Check your internet connection and firewall or proxy settings.';
+  } else if (/\b404\b|not found|not supported|unsupported|is not found for api version|invalid model|\bmodel\b/.test(s)) {
+    kind = 'model'; message = 'Model not found or does not support this API.';
+    hint = 'Check GEMINI_MODEL or DIAGRAM_MODEL in your .env file and restart the server.';
   } else if (/\b400\b|invalid argument|invalid_argument/.test(s)) {
     kind = 'badrequest'; message = 'Gemini rejected the request settings.';
-    hint = 'Try turning off Google Search or Auto diagrams in Settings, or change the model.';
+    hint = 'Try turning off Google Search or Auto diagrams in Settings, or check your system instruction.';
   }
-  const status = { auth: 401, quota: 429, model: 404, network: 503, badrequest: 400 }[kind] || 502;
+  const status = { auth: 401, quota: 429, timeout: 504, model: 404, network: 503, badrequest: 400 }[kind] || 502;
   return { kind, message, hint, detail: raw.slice(0, 500), status };
 }
 
@@ -200,9 +203,11 @@ const server = createServer(async (req, res) => {
       'Cache-Control': ext === '.png' ? 'public, max-age=3600' : 'no-cache',
     });
     res.end(data);
-  } catch {
-    res.writeHead(404, { 'Content-Type': 'text/plain' });
-    res.end('Not found');
+  } catch (e) {
+    const code = e?.code === 'ENOENT' ? 404 : 500;
+    if (code === 500) console.error('HTTP error:', e?.message || e);
+    res.writeHead(code, { 'Content-Type': 'text/plain' });
+    res.end(code === 404 ? 'Not found' : 'Internal server error');
   }
 });
 
@@ -216,6 +221,7 @@ server.on('error', (e) => {
 // Browser -> server: connect | audio | audioEnd | text | disconnect
 // Server -> browser: ready | gemini | diagram | warning | error | closed
 const wss = new WebSocketServer({ server });
+wss.on('error', (e) => console.error('WebSocket server error:', e?.message || e));
 
 wss.on('connection', (ws) => {
   console.log('Browser connected');
@@ -252,18 +258,23 @@ wss.on('connection', (ws) => {
   async function answerToolCalls(calls, attempt = 0) {
     const s = session;
     if (!s) { if (attempt < 10) setTimeout(() => answerToolCalls(calls, attempt + 1), 100); return; }
-    const functionResponses = [];
-    for (const call of calls) {
-      if (call.name === 'show_diagram') {
-        const code = cleanMermaid(call.args?.mermaid_code);
-        const title = String(call.args?.title || 'Diagram').slice(0, 100);
-        if (code) send({ type: 'diagram', source: 'live', title, code });
-        functionResponses.push({ id: call.id, name: call.name, response: { result: code ? 'The diagram is now shown to the user.' : 'Empty diagram.' } });
-      } else {
-        functionResponses.push({ id: call.id, name: call.name, response: { error: 'Unknown tool.' } });
+    try {
+      const functionResponses = [];
+      for (const call of calls) {
+        if (call.name === 'show_diagram') {
+          const code = cleanMermaid(call.args?.mermaid_code);
+          const title = String(call.args?.title || 'Diagram').slice(0, 100);
+          if (code) send({ type: 'diagram', source: 'live', title, code });
+          functionResponses.push({ id: call.id, name: call.name, response: { result: code ? 'The diagram is now shown to the user.' : 'Empty diagram.' } });
+        } else {
+          functionResponses.push({ id: call.id, name: call.name, response: { error: 'Unknown tool.' } });
+        }
       }
+      s.sendToolResponse({ functionResponses });
+    } catch (e) {
+      console.error('Tool response failed:', e?.message || e);
+      send({ type: 'error', ...friendlyError(e), nonFatal: true });
     }
-    try { s.sendToolResponse({ functionResponses }); } catch (e) { console.error('Tool response failed:', e?.message || e); }
   }
 
   async function connectGemini(opts) {

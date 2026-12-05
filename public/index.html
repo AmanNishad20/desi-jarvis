@@ -647,54 +647,82 @@ const el = {};
 
 /* ====================================================== logging + notifications */
 function log(level, ...parts) {
-  const line = document.createElement('div');
-  if (level === 'error') line.className = 'e'; else if (level === 'warn') line.className = 'w';
-  line.textContent = `[${new Date().toLocaleTimeString()}] ` + parts.map((p) => (typeof p === 'string' ? p : (() => { try { return JSON.stringify(p); } catch { return String(p); } })())).join(' ');
-  el.log.appendChild(line);
-  while (el.log.childNodes.length > 300) el.log.removeChild(el.log.firstChild);
-  el.log.scrollTop = el.log.scrollHeight;
-  (console[level] || console.log)(...parts);
+  try {
+    if (el.log) {
+      const line = document.createElement('div');
+      if (level === 'error') line.className = 'e'; else if (level === 'warn') line.className = 'w';
+      line.textContent = `[${new Date().toLocaleTimeString()}] ` + parts.map((p) => (typeof p === 'string' ? p : (() => { try { return JSON.stringify(p); } catch { return String(p); } })())).join(' ');
+      el.log.appendChild(line);
+      while (el.log.childNodes.length > 300) el.log.removeChild(el.log.firstChild);
+      el.log.scrollTop = el.log.scrollHeight;
+    }
+    (console[level] || console.log)(...parts);
+  } catch {}
 }
 
 function notify({ level = 'info', title = '', help = '', detail = '', actions = [], key = null, timeout = null }) {
-  if (key) $(`.toast[data-key="${key}"]`, el.toasts)?.remove();
-  const t = document.createElement('div');
-  t.className = 'toast ' + level;
-  if (key) t.dataset.key = key;
-  const body = document.createElement('div'); body.className = 't-body';
-  const s = document.createElement('strong'); s.textContent = title; body.appendChild(s);
-  if (help) { const p = document.createElement('p'); p.textContent = help; body.appendChild(p); }
-  if (detail) { const d = document.createElement('small'); d.textContent = detail; body.appendChild(d); }
-  if (actions.length) {
-    const a = document.createElement('div'); a.className = 'acts';
-    actions.forEach((ac) => {
-      const b = document.createElement('button'); b.textContent = ac.label;
-      b.onclick = () => { t.remove(); ac.onClick?.(); };
-      a.appendChild(b);
-    });
-    body.appendChild(a);
+  try {
+    if (!el.toasts) return null;
+    if (key) $(`.toast[data-key="${key}"]`, el.toasts)?.remove();
+    const t = document.createElement('div');
+    t.className = 'toast ' + level;
+    if (key) t.dataset.key = key;
+    const body = document.createElement('div'); body.className = 't-body';
+    const s = document.createElement('strong'); s.textContent = title; body.appendChild(s);
+    if (help) { const p = document.createElement('p'); p.textContent = help; body.appendChild(p); }
+    if (detail) { const d = document.createElement('small'); d.textContent = detail; body.appendChild(d); }
+    if (actions.length) {
+      const a = document.createElement('div'); a.className = 'acts';
+      actions.forEach((ac) => {
+        const b = document.createElement('button'); b.textContent = ac.label;
+        b.onclick = () => { t.remove(); try { ac.onClick?.(); } catch (err) { log('error', 'Action error:', err?.message || err); } };
+        a.appendChild(b);
+      });
+      body.appendChild(a);
+    }
+    const x = document.createElement('button'); x.className = 'x'; x.setAttribute('aria-label', 'Dismiss'); x.innerHTML = icon('x');
+    x.firstChild.style.cssText = 'width:16px;height:16px';
+    x.onclick = () => t.remove();
+    t.append(body, x);
+    el.toasts.appendChild(t);
+    while (el.toasts.children.length > 4) el.toasts.firstChild.remove();
+    const ms = timeout ?? ({ info: 4000, success: 3500, warn: 9000, error: 0 }[level]);
+    if (ms) setTimeout(() => t.remove(), ms);
+    if (level === 'error' || level === 'warn') log(level, title, help, detail);
+    return t;
+  } catch (err) {
+    console.error('notify failed:', err);
+    return null;
   }
-  const x = document.createElement('button'); x.className = 'x'; x.setAttribute('aria-label', 'Dismiss'); x.innerHTML = icon('x');
-  x.firstChild.style.cssText = 'width:16px;height:16px';
-  x.onclick = () => t.remove();
-  t.append(body, x);
-  el.toasts.appendChild(t);
-  while (el.toasts.children.length > 4) el.toasts.firstChild.remove();
-  const ms = timeout ?? ({ info: 4000, success: 3500, warn: 9000, error: 0 }[level]);
-  if (ms) setTimeout(() => t.remove(), ms);
-  if (level === 'error' || level === 'warn') log(level, title, help, detail);
-  return t;
 }
 
 window.addEventListener('error', (e) => {
   if (e.target && e.target !== window) return;
-  notify({ level: 'error', key: 'js', title: 'Unexpected error', help: 'The app caught a problem. If audio stops, press Settings → Reconnect.', detail: e.message });
+  e.preventDefault();
+  const loc = e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno || 0})` : '';
+  const msg = e.error?.message || e.message || 'Unknown error';
+  log('error', 'Global error:', msg + loc);
+  notify({
+    level: 'error',
+    key: 'js',
+    title: 'Unexpected error',
+    help: 'The app caught an error and kept running. Check the Log if something stops working.',
+    detail: (msg + loc).slice(0, 260),
+  });
 });
 window.addEventListener('unhandledrejection', (e) => {
-  const m = String(e.reason?.message || e.reason || '');
+  e.preventDefault();
+  const reason = e.reason;
+  const m = String(reason?.message || reason || 'Unknown async error');
   log('warn', 'Unhandled rejection:', m);
   if (/AbortError|The play\(\) request/i.test(m)) return;
-  notify({ level: 'warn', key: 'rej', title: 'Something failed in the background', detail: m.slice(0, 200) });
+  notify({
+    level: 'warn',
+    key: 'rej',
+    title: 'Background operation failed',
+    help: 'The app recovered automatically. Check the Log for details.',
+    detail: m.slice(0, 220),
+  });
 });
 
 /* ====================================================== settings state */
@@ -786,10 +814,10 @@ function explainMediaError(e) {
   const map = {
     NotAllowedError: ['Microphone permission was denied.', 'Click the lock icon in the address bar, set Microphone to Allow, then press "Request microphone" again. Also check your OS privacy settings. You can still chat by typing.'],
     PermissionDeniedError: ['Microphone permission was denied.', 'Allow the microphone for this site in your browser settings.'],
-    NotFoundError: ['No microphone found.', 'Plug in or enable a microphone, then press "Refresh devices". You can still chat by typing.'],
-    DevicesNotFoundError: ['No microphone found.', 'Plug in or enable a microphone, then press "Refresh devices".'],
+    NotFoundError: ['No microphone found.', 'Plug in or enable your default microphone, then try again. You can still chat by typing.'],
+    DevicesNotFoundError: ['No microphone found.', 'Plug in or enable your default microphone, then try again.'],
     NotReadableError: ['The microphone is busy or unavailable.', 'Another app or browser tab may be using it. Close it and try again.'],
-    OverconstrainedError: ['The selected microphone is not available.', 'Choose "Default microphone" or refresh the device list.'],
+    OverconstrainedError: ['The default microphone is not available.', 'Check your OS audio input settings and try again.'],
     SecurityError: ['Microphone blocked by browser security policy.', 'Open the page via http://localhost:3000 or https.'],
     AbortError: ['The audio engine failed to start.', 'Check that /audio-processor.js loads (Network tab), then try again.'],
     TypeError: ['Audio is not supported here.', 'Use a recent browser over localhost or https.'],
@@ -1177,44 +1205,52 @@ let turnDiagramSent = false, lastTurnPrompt = '';
 const CONCEPT_RE = /\b(explain|how\s+does|how\s+do|how\s+is|how\s+are|how\s+to|what\s+is|what\s+are|diagram|draw|visuali[sz]e|compare|difference|architecture|workflow|cycle|process|steps|works|working|mechanism|structure|pipeline)\b/i;
 
 function handleServerMessage(m) {
-  switch (m.type) {
-    case 'ready':
-      conn.geminiReady = true; conn.everReady = true; conn.attempts = 0; conn.userClosing = false;
-      if (conn.pending) { const p = conn.pending; conn.pending = null; clearTimeout(p.timer); p.resolve(); }
-      setConn('connected');
-      sysNote(`Connected · ${m.model}`);
-      log('info', 'Gemini ready', m.model);
-      break;
-    case 'gemini': handleGemini(m.msg); break;
-    case 'diagram': turnDiagramSent = true; addDiagramCard({ title: m.title, code: m.code, source: 'live' }); break;
-    case 'warning': notify({ level: 'warn', key: 'warn', title: 'Heads up', help: m.message }); break;
-    case 'error': {
-      const fatal = ['auth', 'model', 'quota', 'badrequest'].includes(m.kind);
-      const err = Object.assign(new Error(m.message), { kind: m.kind, notified: true });
-      const hadPending = !!conn.pending;
-      failPending(err);
-      notify({ level: m.nonFatal ? 'warn' : 'error', key: 'gemini', title: m.message || 'Gemini error', help: m.hint, detail: m.detail,
-        actions: m.nonFatal || fatal ? (fatal ? [{ label: 'Open settings', onClick: openSettings }] : []) : [{ label: 'Retry', onClick: () => connectGemini().catch(() => {}) }] });
-      if (m.nonFatal) break;
-      conn.geminiReady = false;
-      if (fatal) { conn.wantConnected = false; cancelReconnect(); handleDisconnectedUi(); }
-      else if (conn.wantConnected && conn.everReady && opts.autoReconnect && !hadPending) scheduleReconnect('gemini error');
-      break;
-    }
-    case 'closed': {
-      conn.geminiReady = false;
-      awaitingReply = false;
-      if (conn.userClosing || m.code === 1000 && /user/i.test(m.reason || '')) break;
-      log('warn', 'Gemini session closed', m.code, m.reason);
-      if (conn.wantConnected && opts.autoReconnect) {
-        notify({ level: 'warn', key: 'closed', title: 'Session ended — reconnecting…', help: m.reason || (m.code ? `Code ${m.code}` : ''), timeout: 4000 });
-        scheduleReconnect('session closed');
-      } else {
-        notify({ level: 'warn', key: 'closed', title: 'Session closed.', help: m.reason || `Code ${m.code || 'n/a'}`, actions: [{ label: 'Reconnect', onClick: () => connectGemini().catch(() => {}) }] });
-        handleDisconnectedUi();
+  try {
+    switch (m.type) {
+      case 'ready':
+        conn.geminiReady = true; conn.everReady = true; conn.attempts = 0; conn.userClosing = false;
+        if (conn.pending) { const p = conn.pending; conn.pending = null; clearTimeout(p.timer); p.resolve(); }
+        setConn('connected');
+        sysNote(`Connected · ${m.model}`);
+        log('info', 'Gemini ready', m.model);
+        break;
+      case 'gemini': handleGemini(m.msg); break;
+      case 'diagram': turnDiagramSent = true; addDiagramCard({ title: m.title, code: m.code, source: 'live' }); break;
+      case 'warning': notify({ level: 'warn', key: 'warn', title: 'Heads up', help: m.message }); break;
+      case 'error': {
+        const fatal = ['auth', 'model', 'quota', 'badrequest'].includes(m.kind);
+        const err = Object.assign(new Error(m.message), { kind: m.kind, notified: true });
+        const hadPending = !!conn.pending;
+        failPending(err);
+        const acts = m.nonFatal ? []
+          : m.kind === 'badrequest' ? [{ label: 'Open settings', onClick: openSettings }]
+          : fatal ? []
+          : [{ label: 'Retry', onClick: () => connectGemini().catch(() => {}) }];
+        notify({ level: m.nonFatal ? 'warn' : 'error', key: 'gemini', title: m.message || 'Gemini error', help: m.hint, detail: m.detail, actions: acts });
+        if (m.nonFatal) break;
+        conn.geminiReady = false;
+        if (fatal) { conn.wantConnected = false; cancelReconnect(); handleDisconnectedUi(); }
+        else if (conn.wantConnected && conn.everReady && opts.autoReconnect && !hadPending) scheduleReconnect('gemini error');
+        break;
       }
-      break;
+      case 'closed': {
+        conn.geminiReady = false;
+        awaitingReply = false;
+        if (conn.userClosing || m.code === 1000 && /user/i.test(m.reason || '')) break;
+        log('warn', 'Gemini session closed', m.code, m.reason);
+        if (conn.wantConnected && opts.autoReconnect) {
+          notify({ level: 'warn', key: 'closed', title: 'Session ended — reconnecting…', help: m.reason || (m.code ? `Code ${m.code}` : ''), timeout: 4000 });
+          scheduleReconnect('session closed');
+        } else {
+          notify({ level: 'warn', key: 'closed', title: 'Session closed.', help: m.reason || `Code ${m.code || 'n/a'}`, actions: [{ label: 'Reconnect', onClick: () => connectGemini().catch(() => {}) }] });
+          handleDisconnectedUi();
+        }
+        break;
+      }
     }
+  } catch (e) {
+    log('error', 'handleServerMessage failed:', e?.message || e);
+    notify({ level: 'error', key: 'srvmsg', title: 'Error processing server message', detail: String(e?.message || e) });
   }
 }
 
@@ -1541,7 +1577,7 @@ async function autoGenerateDiagram(topic) {
     addDiagramCard({ title: d.title, code: d.code, source: 'drawn', replace: ph });
   } catch (e) {
     ph.remove();
-    log('warn', 'Auto diagram failed:', e?.message || e);
+    notify({ level: 'error', key: 'draw', title: e.message || 'Could not generate diagram.', help: e.hint, detail: e.detail });
   } finally { drawing = false; }
 }
 
