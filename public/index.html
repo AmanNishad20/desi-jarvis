@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gemini Live</title>
+<title>LumIQ</title>
 <meta name="theme-color" content="#fff6dc">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Gemini Live">
+<meta name="apple-mobile-web-app-title" content="LumIQ">
 <script>
   // Apply saved theme before first paint (no flash).
   (function () {
@@ -499,7 +499,9 @@
     .brand { font-size: 1.1rem; gap: .35rem; }
     .brand img { width: 28px; height: 28px; }
     .brand .t { display: none; }
-    .chip { padding: .2rem .55rem; font-size: .72rem; max-width: 36vw; }
+    .chip { padding: 0; width: 36px; height: 36px; border-radius: 50%; justify-content: center; flex-shrink: 0; }
+    .chip .dot { width: 14px; height: 14px; }
+    #connText { display: none; }
     .icon-btn { padding: .38rem .5rem; min-height: 36px; min-width: 36px; border-radius: 10px; }
     .composer { padding: .55rem; gap: .4rem; }
     .composer .icon-btn { padding: .5rem .68rem; }
@@ -513,7 +515,7 @@
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><img src="/icons/icon-192.png" alt=""><span class="t">Gemini Live</span></div>
+    <div class="brand"><img src="/icons/icon-192.png" alt=""><span class="t">LumIQ</span></div>
     <button type="button" class="chip" id="connChip" data-s="offline" title="Click to connect"><span class="dot"></span><span id="connText">Not connected</span></button>
     <button class="icon-btn" id="silenceBtn" title="Silence AI voice" aria-label="Silence AI voice"><span id="silenceIcon" data-icon="volume"></span><span class="btn-lbl" id="silenceLbl">Silence</span></button>
     <button class="icon-btn" id="downloadBtn" title="Download transcript" aria-label="Download transcript"><span data-icon="download"></span></button>
@@ -540,16 +542,7 @@
   <div class="sheet-head"><h2>Settings</h2><button class="icon-btn" id="closeSettings" aria-label="Close"><span data-icon="x"></span></button></div>
 
   <div class="sec">
-    <h3>Permissions &amp; audio</h3>
-    <div class="row"><span class="small">Mic</span><span id="micPerm" class="badge">unknown</span><span class="small">Speaker</span><span id="spkState" class="badge">off</span><span class="small">Secure</span><span id="secureState" class="badge">…</span></div>
-    <div class="row">
-      <button class="btn primary" id="reqMicBtn"><span data-icon="mic"></span>Request microphone</button>
-      <button class="btn" id="spkBtn"><span data-icon="volume"></span>Test speaker</button>
-    </div>
-  </div>
-
-  <div class="sec">
-    <h3>Gemini</h3>
+    <h3>LumIQ</h3>
     <label class="fld">Voice
       <select id="voiceSelect">
         <option value="">Model default</option>
@@ -561,7 +554,7 @@
       <textarea id="sysInput" rows="2" placeholder="e.g. You are a friendly tutor. Keep answers short."></textarea>
     </label>
     <label class="sw"><input type="checkbox" id="optDiagrams"><span>Auto diagrams<small>Automatically generates diagrams when explaining concepts.</small></span></label>
-    <label class="sw"><input type="checkbox" id="optSearch"><span>Google Search grounding<small>Lets Gemini look things up on Google for recent facts.</small></span></label>
+    <label class="sw"><input type="checkbox" id="optSearch"><span>Google Search grounding<small>Lets LumIQ look things up on Google for recent facts.</small></span></label>
     <div class="row">
       <button class="btn primary" id="connectBtn">Connect</button>
       <button class="btn" id="disconnectBtn" disabled>Disconnect</button>
@@ -639,7 +632,7 @@ $$('[data-icon]').forEach((n) => { n.innerHTML = icon(n.dataset.icon); });
 const el = {};
 ['connChip','connText','silenceBtn','silenceIcon','silenceLbl','themeBtn','themeIcon','settingsBtn','logBtn',
  'talkBtn','talkIcon','backdrop','settings','closeSettings','logModal','closeLog',
- 'micPerm','spkState','secureState','reqMicBtn','spkBtn','voiceSelect','sysInput',
+ 'voiceSelect','sysInput',
  'optDiagrams','optSearch','connectBtn','disconnectBtn','log','clearLogBtn',
  'transcript','composer','textInput','sendBtn','downloadBtn','clearBtn','toasts',
  'diagDialog','diagDialogBody','diagDialogTitle','diagDialogClose','diagZoomOut','diagZoomReset','diagZoomIn',
@@ -798,7 +791,6 @@ el.backdrop.onclick = closeAllModals;
 function micApiAvailable() { return window.isSecureContext && !!navigator.mediaDevices?.getUserMedia; }
 function checkEnvironment() {
   const ok = micApiAvailable();
-  setBadge(el.secureState, ok ? 'yes' : 'NO', ok ? 'ok' : 'bad');
   const missing = [];
   if (!window.WebSocket) missing.push('WebSocket');
   if (!AC) missing.push('Web Audio');
@@ -807,12 +799,11 @@ function checkEnvironment() {
   if (!ok) notify({ level: 'warn', key: 'secure', title: 'Microphone unavailable on this address.', help: 'Browsers only allow the mic on https:// or http://localhost. You can still chat by typing. On a phone, use an HTTPS tunnel.' });
   return ok;
 }
-function setBadge(node, text, kind = '') { node.textContent = text; node.className = 'badge ' + kind; }
 
 function explainMediaError(e) {
   const name = e?.name || 'Error';
   const map = {
-    NotAllowedError: ['Microphone permission was denied.', 'Click the lock icon in the address bar, set Microphone to Allow, then press "Request microphone" again. Also check your OS privacy settings. You can still chat by typing.'],
+    NotAllowedError: ['Microphone permission was denied.', 'Click the lock icon in the address bar, set Microphone to Allow, then tap the mic button again. You can still chat by typing.'],
     PermissionDeniedError: ['Microphone permission was denied.', 'Allow the microphone for this site in your browser settings.'],
     NotFoundError: ['No microphone found.', 'Plug in or enable your default microphone, then try again. You can still chat by typing.'],
     DevicesNotFoundError: ['No microphone found.', 'Plug in or enable your default microphone, then try again.'],
@@ -826,20 +817,7 @@ function explainMediaError(e) {
   return { title, help, detail: `${name}: ${e?.message || ''}` };
 }
 
-/* ====================================================== permissions + devices */
-async function watchMicPermission() {
-  if (!navigator.permissions?.query) { setBadge(el.micPerm, 'unknown'); return; }
-  try {
-    const p = await navigator.permissions.query({ name: 'microphone' });
-    const paint = () => {
-      const m = { granted: ['granted', 'ok'], denied: ['blocked', 'bad'], prompt: ['not asked', 'warn'] }[p.state] || [p.state, ''];
-      setBadge(el.micPerm, m[0], m[1]);
-      if (p.state === 'granted') refreshDevices();
-    };
-    p.onchange = paint; paint();
-  } catch { setBadge(el.micPerm, 'unknown'); }
-}
-
+/* ====================================================== devices */
 async function refreshDevices() {
   try {
     if (!navigator.mediaDevices?.enumerateDevices) return;
@@ -848,22 +826,6 @@ async function refreshDevices() {
   } catch (e) { log('warn', 'enumerateDevices failed', e?.message); }
 }
 navigator.mediaDevices?.addEventListener?.('devicechange', refreshDevices);
-
-async function requestMic() {
-  if (!micApiAvailable()) return checkEnvironment();
-  try {
-    const s = await navigator.mediaDevices.getUserMedia({ audio: true });
-    s.getTracks().forEach((t) => t.stop());
-    setBadge(el.micPerm, 'granted', 'ok');
-    await refreshDevices();
-    notify({ level: 'success', key: 'mic', title: 'Microphone access granted' });
-    return true;
-  } catch (e) {
-    setBadge(el.micPerm, 'blocked', 'bad');
-    notify({ level: 'error', key: 'mic', ...explainMediaError(e), actions: [{ label: 'Try again', onClick: requestMic }] });
-    return false;
-  }
-}
 
 /* ====================================================== audio output */
 let outCtx = null, outGain = null, outAnalyser = null;
@@ -882,20 +844,7 @@ async function ensureOut() {
     outGain.connect(outAnalyser);
   }
   if (outCtx.state !== 'running') { try { await outCtx.resume(); } catch {} }
-  const ok = outCtx.state === 'running';
-  setBadge(el.spkState, ok ? 'on' : outCtx.state, ok ? 'ok' : 'warn');
-  return ok;
-}
-
-async function testSpeaker() {
-  try {
-    if (!(await ensureOut())) throw new Error('Audio is still suspended');
-    const osc = outCtx.createOscillator(), g = outCtx.createGain();
-    g.gain.value = 0.15; osc.frequency.value = 660;
-    osc.connect(g).connect(outGain); osc.start(); osc.stop(outCtx.currentTime + 0.35);
-  } catch (e) {
-    notify({ level: 'error', key: 'spk', title: 'Could not start audio playback.', help: 'Click anywhere on the page and try again. Check your system volume and output device.', detail: String(e?.message || e) });
-  }
+  return outCtx.state === 'running';
 }
 
 // Browsers keep audio suspended until a gesture; resume on the first interaction.
@@ -931,7 +880,7 @@ async function playPcm(b64, mime) {
     src.onended = () => activeSources.delete(src);
   } catch (e) {
     log('error', 'playPcm failed', e?.message);
-    notify({ level: 'warn', key: 'play', title: 'Could not play a piece of Gemini\'s audio.', detail: String(e?.message || e) });
+    notify({ level: 'warn', key: 'play', title: 'Could not play a piece of LumIQ\'s audio.', detail: String(e?.message || e) });
   }
 }
 function stopPlayback() {
@@ -962,7 +911,6 @@ async function startMic() {
         channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true,
       },
     });
-    setBadge(el.micPerm, 'granted', 'ok');
     refreshDevices();
 
     inCtx = new AC();
@@ -1009,7 +957,6 @@ async function startMic() {
   } catch (e) {
     const x = explainMediaError(e);
     stopMic();
-    if (e?.name === 'NotAllowedError') setBadge(el.micPerm, 'blocked', 'bad');
     notify({ level: 'error', key: 'mic', ...x, actions: [{ label: 'Try again', onClick: startMic }] });
     return false;
   }
@@ -1120,7 +1067,7 @@ async function connectGemini({ auto = false } = {}) {
       throw err;
     }
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => failPending(Object.assign(new Error('Timed out connecting to Gemini.'), { kind: 'timeout' })), 25000);
+      const timer = setTimeout(() => failPending(Object.assign(new Error('Timed out connecting to LumIQ.'), { kind: 'timeout' })), 25000);
       conn.pending = { resolve, reject, timer };
       wsSend(currentSettings(auto));
     });
@@ -1212,7 +1159,7 @@ function handleServerMessage(m) {
         if (conn.pending) { const p = conn.pending; conn.pending = null; clearTimeout(p.timer); p.resolve(); }
         setConn('connected');
         sysNote(`Connected · ${m.model}`);
-        log('info', 'Gemini ready', m.model);
+        log('info', 'LumIQ ready', m.model);
         break;
       case 'gemini': handleGemini(m.msg); break;
       case 'diagram': turnDiagramSent = true; addDiagramCard({ title: m.title, code: m.code, source: 'live' }); break;
@@ -1226,7 +1173,7 @@ function handleServerMessage(m) {
           : m.kind === 'badrequest' ? [{ label: 'Open settings', onClick: openSettings }]
           : fatal ? []
           : [{ label: 'Retry', onClick: () => connectGemini().catch(() => {}) }];
-        notify({ level: m.nonFatal ? 'warn' : 'error', key: 'gemini', title: m.message || 'Gemini error', help: m.hint, detail: m.detail, actions: acts });
+        notify({ level: m.nonFatal ? 'warn' : 'error', key: 'gemini', title: m.message || 'LumIQ error', help: m.hint, detail: m.detail, actions: acts });
         if (m.nonFatal) break;
         conn.geminiReady = false;
         if (fatal) { conn.wantConnected = false; cancelReconnect(); handleDisconnectedUi(); }
@@ -1291,7 +1238,7 @@ const SUGGESTIONS = ['Explain how HTTPS works', 'Show the water cycle as a diagr
 function renderEmpty() {
   el.transcript.innerHTML = '';
   const d = document.createElement('div'); d.className = 'empty';
-  d.innerHTML = '<h3>Say hello 👋</h3><div>Press the mic and talk, or type below. Ask Gemini to explain a concept and it can draw a diagram for you.</div><div class="chips"></div>';
+  d.innerHTML = '<h3>Say hello 👋</h3><div>Press the mic and talk, or type below. Ask LumIQ to explain a concept and it can draw a diagram for you.</div><div class="chips"></div>';
   SUGGESTIONS.forEach((t) => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
     b.onclick = () => sendUserText(t);
@@ -1431,7 +1378,7 @@ function addDiagramCard({ title, code, source, replace }) {
     <button data-a="copy" title="Copy code"><span data-icon="copy"></span></button>
     <button data-a="svg" title="Download SVG"><span data-icon="download"></span></button>
     <button data-a="full" title="Fullscreen"><span data-icon="maximize"></span></button>
-    <button data-a="redo" title="Redraw with Gemini"><span data-icon="refresh"></span></button></div>
+    <button data-a="redo" title="Redraw with LumIQ"><span data-icon="refresh"></span></button></div>
     <div class="diagram-body"></div>`;
   $('strong', card).textContent = title || 'Diagram';
   $('.tag', card).textContent = source === 'live' ? 'live' : 'drawn';
@@ -1593,9 +1540,9 @@ el.downloadBtn.onclick = () => {
   const md = history.map((h) => {
     const t = new Date(h.ts).toLocaleTimeString();
     if (h.role === 'diagram') return `**Diagram: ${h.title}** (${t})\n\n\`\`\`mermaid\n${h.text}\n\`\`\``;
-    return `**${h.role === 'user' ? 'You' : 'Gemini'}** (${t}): ${h.text}`;
+    return `**${h.role === 'user' ? 'You' : 'LumIQ'}** (${t}): ${h.text}`;
   }).join('\n\n');
-  download(new Blob([md], { type: 'text/markdown' }), 'gemini-live-transcript.md');
+  download(new Blob([md], { type: 'text/markdown' }), 'lumiq-transcript.md');
 };
 el.clearBtn.onclick = () => { history.length = 0; lastRole = null; currentMsg = null; renderEmpty(); };
 
@@ -1657,8 +1604,6 @@ window.addEventListener('keydown', (e) => {
 });
 
 // settings buttons
-el.reqMicBtn.onclick = requestMic;
-el.spkBtn.onclick = testSpeaker;
 el.clearLogBtn.onclick = () => { el.log.innerHTML = ''; };
 el.connectBtn.onclick = async () => {
   if (conn.state === 'connected') { await reconnectWithNewSettings(); } else { try { await connectGemini(); } catch {} }
@@ -1677,7 +1622,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   renderEmpty();
   renderConn();
   checkEnvironment();
-  watchMicPermission();
   try {
     const cfg = await (await fetch('/config')).json();
     if (!cfg.hasServerKey) {

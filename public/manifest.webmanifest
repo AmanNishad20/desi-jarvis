@@ -1,7 +1,7 @@
 {
-  "name": "Gemini Live",
-  "short_name": "Gemini Live",
-  "description": "Talk to Gemini with your voice and see diagrams.",
+  "name": "LumIQ",
+  "short_name": "LumIQ",
+  "description": "Talk to LumIQ with your voice and see diagrams.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

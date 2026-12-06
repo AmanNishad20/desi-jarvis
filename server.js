@@ -35,26 +35,26 @@ function friendlyError(e) {
   const raw = String(e?.message || e || 'Unknown error');
   const s = raw.toLowerCase();
   let kind = 'unknown';
-  let message = 'Something went wrong talking to Gemini.';
+  let message = 'Something went wrong talking to LumIQ.';
   let hint = 'Check the debug log or server terminal for details, then try again.';
 
   if (/no gemini api key|gemini_api_key|api key|api_key|unauthenticated|\b401\b|\b403\b|permission_denied|permission denied/.test(s)) {
-    kind = 'auth'; message = 'Gemini API key is missing or rejected.';
+    kind = 'auth'; message = 'API key is missing or rejected.';
     hint = 'Check GEMINI_API_KEY in your .env file, make sure it is active, then restart the server.';
   } else if (/\b429\b|quota|resource_exhausted|rate limit|too many requests/.test(s)) {
-    kind = 'quota'; message = 'Gemini quota or rate limit reached.';
+    kind = 'quota'; message = 'LumIQ quota or rate limit reached.';
     hint = 'Wait a minute and try again, or check your usage limits in Google AI Studio.';
   } else if (/etimedout|timeout|timed out|aborted/.test(s)) {
-    kind = 'timeout'; message = 'Request to Gemini timed out.';
+    kind = 'timeout'; message = 'Request to LumIQ timed out.';
     hint = 'Check your internet connection and try again.';
   } else if (/enotfound|econnreset|econnrefused|fetch failed|network|socket hang up|getaddrinfo/.test(s)) {
-    kind = 'network'; message = 'The server cannot reach Google.';
+    kind = 'network'; message = 'The server cannot reach the AI service.';
     hint = 'Check your internet connection and firewall or proxy settings.';
   } else if (/\b404\b|not found|not supported|unsupported|is not found for api version|invalid model|\bmodel\b/.test(s)) {
     kind = 'model'; message = 'Model not found or does not support this API.';
     hint = 'Check GEMINI_MODEL or DIAGRAM_MODEL in your .env file and restart the server.';
   } else if (/\b400\b|invalid argument|invalid_argument/.test(s)) {
-    kind = 'badrequest'; message = 'Gemini rejected the request settings.';
+    kind = 'badrequest'; message = 'LumIQ rejected the request settings.';
     hint = 'Try turning off Google Search or Auto diagrams in Settings, or check your system instruction.';
   }
   const status = { auth: 401, quota: 429, timeout: 504, model: 404, network: 503, badrequest: 400 }[kind] || 502;
@@ -171,7 +171,7 @@ async function handleDiagram(req, res) {
 
   const { topic = '', context = '', previousCode = '', error = '', apiKey = '', diagramModel = '' } = body;
   if (!topic.trim() && !context.trim() && !previousCode.trim()) {
-    return json(400, { error: { message: 'Nothing to draw yet.', hint: 'Ask Gemini to explain something first.' } });
+    return json(400, { error: { message: 'Nothing to draw yet.', hint: 'Ask LumIQ to explain something first.' } });
   }
   try {
     json(200, await generateDiagram({ topic, context, previousCode, error, apiKey, diagramModel }));
@@ -367,7 +367,7 @@ wss.on('connection', (ws) => {
           break;
         case 'audioEnd': session?.sendRealtimeInput({ audioStreamEnd: true }); break;
         case 'text':
-          if (!session) return send({ type: 'error', kind: 'unknown', message: 'Not connected to Gemini yet.', hint: 'Press the mic button or Connect first.', nonFatal: true });
+          if (!session) return send({ type: 'error', kind: 'unknown', message: 'Not connected to LumIQ yet.', hint: 'Press the mic button or Connect first.', nonFatal: true });
           session.sendRealtimeInput({ text: msg.text });
           break;
         case 'disconnect':

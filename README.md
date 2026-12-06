@@ -1,6 +1,6 @@
-# Gemini Live — Comic Voice & Diagram Assistant
+# LumIQ — Comic Voice & Diagram Assistant
 
-A lightweight Node.js + WebSocket proxy and responsive **comic-book style** web app for real-time voice and text conversations with Google's **Gemini Live API**, featuring automatic **Mermaid** diagram generation.
+A lightweight Node.js + WebSocket proxy and responsive **comic-book style** web app for real-time voice and text conversations with **LumIQ** (powered by Google's Gemini Live API), featuring automatic **Mermaid** diagram generation.
 
 ## Features
 
